@@ -1,0 +1,99 @@
+{
+ "id": "value_9950_10123",
+ "steps": [
+  "9,950",
+  "10,123"
+ ],
+ "source": "value",
+ "commits": [
+  0.5
+ ],
+ "values": [
+  9950,
+  10123
+ ],
+ "transitions": [
+  {
+   "from": "9,950",
+   "to": "10,123",
+   "activeDuration": 0.96,
+   "ops": [
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 0,
+     "animation": 2
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 1,
+     "animation": 2,
+     "begin": 0.032
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 2,
+     "animation": 2,
+     "begin": 0.064
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 3,
+     "animation": 2,
+     "begin": 0.096
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 4,
+     "animation": 2,
+     "begin": 0.128
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 5,
+     "animation": 2,
+     "begin": 0.16
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 1,
+     "animation": 2,
+     "begin": 0.04
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 2,
+     "animation": 2,
+     "begin": 0.08
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 3,
+     "animation": 2,
+     "begin": 0.12
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 4,
+     "animation": 2,
+     "begin": 0.16
+    }
+   ]
+  }
+ ]
+}

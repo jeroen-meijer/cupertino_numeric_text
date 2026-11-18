@@ -1,0 +1,116 @@
+import 'dart:ui';
+
+import 'package:flutter/physics.dart';
+
+import 'numeric_text_direction.dart';
+import 'numeric_text_transition.dart';
+
+/// One glyph arriving or departing.
+///
+/// A glyph can carry several effects at once: a glyph that departs before it has finished arriving
+/// keeps its arrival and gains a departure on top.
+sealed class GlyphEffect {
+  /// An effect that starts at [start] and travels in [direction].
+  new({required this.start, required this.direction});
+
+  /// When the effect starts, on the clock of the text that owns the glyph.
+  final Duration start;
+
+  /// Which way the glyph travels.
+  final NumericTextDirection direction;
+
+  /// The progress of opacity, scale and blur.
+  static final _fade = SpringSimulation(
+    const SpringDescription(mass: 1, stiffness: 344, damping: 37),
+    0,
+    1,
+    0,
+  );
+
+  /// The progress of the vertical travel.
+  static final _travel = SpringSimulation(
+    const SpringDescription(mass: 2, stiffness: 470, damping: 34),
+    0,
+    1,
+    0,
+  );
+
+  /// Whether the effect has no visible influence any more at [time].
+  bool isSettledAt(Duration time) => time - start >= NumericTextTransition.baseDuration;
+
+  /// The appearance of a glyph with ink height [inkHeight] at [time].
+  GlyphAppearance appearanceAt(
+    Duration time,
+    double inkHeight,
+    NumericTextTransition transition,
+  ) {
+    final elapsed = time - start;
+    final seconds = elapsed.isNegative
+        ? 0.0
+        : elapsed.inMicroseconds / Duration.microsecondsPerSecond;
+    final settled = elapsed >= NumericTextTransition.baseDuration;
+    return _appearance(
+      fade: settled ? 1 : _fade.x(seconds).clamp(0, 1),
+      travel: settled ? 1 : _travel.x(seconds),
+      travelDistance: transition.offset * inkHeight * (direction == .up ? 1 : -1),
+      sigma: transition.blur.resolveSigma(inkHeight),
+      scale: transition.scale,
+    );
+  }
+
+  GlyphAppearance _appearance({
+    required double fade,
+    required double travel,
+    required double travelDistance,
+    required double sigma,
+    required double scale,
+  });
+}
+
+/// A glyph of the new text coming in.
+final class GlyphArrival extends GlyphEffect {
+  /// An arrival that starts at [start] and travels in [direction].
+  new({required super.start, required super.direction});
+
+  @override
+  GlyphAppearance _appearance({
+    required double fade,
+    required double travel,
+    required double travelDistance,
+    required double sigma,
+    required double scale,
+  }) {
+    return (
+      opacity: fade,
+      scale: lerpDouble(scale, 1, fade)!,
+      sigma: sigma * (1 - fade),
+      dy: travelDistance * (1 - travel),
+    );
+  }
+}
+
+/// A glyph of the old text going out.
+final class GlyphDeparture extends GlyphEffect {
+  /// A departure that starts at [start] and travels in [direction].
+  new({required super.start, required super.direction});
+
+  @override
+  GlyphAppearance _appearance({
+    required double fade,
+    required double travel,
+    required double travelDistance,
+    required double sigma,
+    required double scale,
+  }) {
+    return (
+      opacity: 1 - fade,
+      scale: lerpDouble(1, scale, fade)!,
+      sigma: sigma * fade,
+      dy: -travelDistance * travel,
+    );
+  }
+}
+
+/// How one effect draws its glyph: `opacity` and a Gaussian blur of `sigma` in the glyph's own
+/// space, then a uniform `scale` about the glyph's ink center, then a vertical shift of `dy`.
+typedef GlyphAppearance = ({double opacity, double scale, double sigma, double dy});

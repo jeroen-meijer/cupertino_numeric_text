@@ -1,0 +1,134 @@
+{
+ "id": "value_8_digits",
+ "steps": [
+  "12345678",
+  "87654321"
+ ],
+ "source": "value",
+ "commits": [
+  0.5
+ ],
+ "values": [
+  12345678,
+  87654321
+ ],
+ "transitions": [
+  {
+   "from": "12345678",
+   "to": "87654321",
+   "activeDuration": 0.96,
+   "ops": [
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 0,
+     "animation": 2
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 1,
+     "animation": 2,
+     "begin": 0.022857
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 2,
+     "animation": 2,
+     "begin": 0.045714
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 3,
+     "animation": 2,
+     "begin": 0.068571
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 4,
+     "animation": 2,
+     "begin": 0.091428
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 5,
+     "animation": 2,
+     "begin": 0.114286
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 6,
+     "animation": 2,
+     "begin": 0.137143
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 7,
+     "animation": 2,
+     "begin": 0.16
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 1,
+     "animation": 2,
+     "begin": 0.022857
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 2,
+     "animation": 2,
+     "begin": 0.045714
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 3,
+     "animation": 2,
+     "begin": 0.068571
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 4,
+     "animation": 2,
+     "begin": 0.091428
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 5,
+     "animation": 2,
+     "begin": 0.114286
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 6,
+     "animation": 2,
+     "begin": 0.137143
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 7,
+     "animation": 2,
+     "begin": 0.16
+    }
+   ]
+  }
+ ]
+}

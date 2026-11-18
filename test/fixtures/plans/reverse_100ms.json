@@ -1,0 +1,65 @@
+{
+ "id": "reverse_100ms",
+ "steps": [
+  "1",
+  "2",
+  "1"
+ ],
+ "source": "value",
+ "commits": [
+  0.5,
+  0.6
+ ],
+ "values": [
+  1,
+  2,
+  1
+ ],
+ "transitions": [
+  {
+   "from": "1",
+   "to": "2",
+   "activeDuration": 0.8,
+   "ops": [
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 0,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0,
+     "animation": 2
+    }
+   ]
+  },
+  {
+   "from": "2",
+   "to": "1",
+   "activeDuration": 1.0,
+   "ops": [
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 0,
+     "animation": 2,
+     "inverted": true
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0,
+     "animation": 2,
+     "inverted": true
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    }
+   ]
+  }
+ ]
+}

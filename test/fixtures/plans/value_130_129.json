@@ -1,0 +1,61 @@
+{
+ "id": "value_130_129",
+ "steps": [
+  "130",
+  "129"
+ ],
+ "source": "value",
+ "commits": [
+  0.5
+ ],
+ "values": [
+  130,
+  129
+ ],
+ "transitions": [
+  {
+   "from": "130",
+   "to": "129",
+   "activeDuration": 0.919216,
+   "ops": [
+    {
+     "op": "blend",
+     "count": 1,
+     "from": 0,
+     "to": 0,
+     "animation": 1
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 1,
+     "animation": 2,
+     "inverted": true
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 2,
+     "animation": 2,
+     "begin": 0.119216,
+     "inverted": true
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 1,
+     "animation": 2,
+     "inverted": true
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 2,
+     "animation": 2,
+     "begin": 0.119216,
+     "inverted": true
+    }
+   ]
+  }
+ ]
+}

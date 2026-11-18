@@ -1,0 +1,44 @@
+{
+ "id": "motion_smooth_199_1299",
+ "steps": [
+  "$1.99",
+  "$12.99"
+ ],
+ "source": "value",
+ "commits": [
+  0.5
+ ],
+ "values": [
+  1.99,
+  12.99
+ ],
+ "transitions": [
+  {
+   "from": "$1.99",
+   "to": "$12.99",
+   "activeDuration": 0.8,
+   "ops": [
+    {
+     "op": "blend",
+     "count": 2,
+     "from": 0,
+     "to": 0,
+     "animation": 1
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 2,
+     "animation": 2
+    },
+    {
+     "op": "blend",
+     "count": 3,
+     "from": 2,
+     "to": 3,
+     "animation": 1
+    }
+   ]
+  }
+ ]
+}

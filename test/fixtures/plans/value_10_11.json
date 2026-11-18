@@ -1,0 +1,43 @@
+{
+ "id": "value_10_11",
+ "steps": [
+  "10",
+  "11"
+ ],
+ "source": "value",
+ "commits": [
+  0.5
+ ],
+ "values": [
+  10,
+  11
+ ],
+ "transitions": [
+  {
+   "from": "10",
+   "to": "11",
+   "activeDuration": 0.8,
+   "ops": [
+    {
+     "op": "blend",
+     "count": 1,
+     "from": 0,
+     "to": 0,
+     "animation": 1
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 1,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 1,
+     "animation": 2
+    }
+   ]
+  }
+ ]
+}

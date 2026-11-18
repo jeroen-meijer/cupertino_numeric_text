@@ -1,0 +1,242 @@
+import 'dart:async';
+
+import 'package:cupertino_numeric_text/cupertino_numeric_text.dart';
+import 'package:flutter/cupertino.dart';
+
+void main() => runApp(const ExampleApp());
+
+class const ExampleApp({super.key}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return const CupertinoApp(
+      title: 'Numeric text',
+      home: _Showcase(),
+    );
+  }
+}
+
+class const _Showcase() extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return CupertinoPageScaffold(
+      navigationBar: const CupertinoNavigationBar(middle: Text('Numeric text')),
+      child: SafeArea(
+        child: ListView(
+          padding: const .all(16),
+          children: const [
+            _Section(title: 'Counter', child: _Counter()),
+            _Section(title: 'Price', child: _Price()),
+            _Section(title: 'Stopwatch', child: _Stopwatch()),
+            _Section(title: 'Knobs', child: _Knobs()),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class const _Section({required final String title, required final Widget child})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final theme = CupertinoTheme.of(context);
+    return Padding(
+      padding: const .only(bottom: 32),
+      child: Column(
+        crossAxisAlignment: .stretch,
+        children: [
+          Text(title.toUpperCase(), style: theme.textTheme.tabLabelTextStyle),
+          const SizedBox(height: 12),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+const _large = TextStyle(fontSize: 64, fontWeight: .bold);
+
+class const _Counter() extends StatefulWidget {
+  @override
+  State<_Counter> createState() => _CounterState();
+}
+
+class _CounterState extends State<_Counter> {
+  int _count = 0;
+
+  void _add(int amount) => setState(() => _count += amount);
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        CupertinoButton(onPressed: () => _add(-1), child: const Icon(CupertinoIcons.minus)),
+        Expanded(
+          child: Center(child: CupertinoNumericText.value(_count, style: _large)),
+        ),
+        CupertinoButton(onPressed: () => _add(1), child: const Icon(CupertinoIcons.plus)),
+      ],
+    );
+  }
+}
+
+class const _Price() extends StatefulWidget {
+  @override
+  State<_Price> createState() => _PriceState();
+}
+
+class _PriceState extends State<_Price> {
+  static const List<num> _prices = [1.99, 12.99, 129, 9.5, 1299];
+  int _index = 0;
+
+  static String _format(num price) {
+    final cents = (price * 100).round();
+    final euros = (cents ~/ 100).toString().replaceAllMapped(
+      RegExp(r'\B(?=(\d{3})+$)'),
+      (_) => '.',
+    );
+    return '€ $euros,${(cents % 100).toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CupertinoButton(
+      onPressed: () => setState(() => _index = (_index + 1) % _prices.length),
+      child: CupertinoNumericText.value(
+        _prices[_index],
+        format: _format,
+        style: _large.copyWith(fontSize: 44),
+      ),
+    );
+  }
+}
+
+class const _Stopwatch() extends StatefulWidget {
+  @override
+  State<_Stopwatch> createState() => _StopwatchState();
+}
+
+class _StopwatchState extends State<_Stopwatch> {
+  final _stopwatch = Stopwatch();
+  Timer? _timer;
+
+  void _toggle() {
+    setState(() {
+      if (_stopwatch.isRunning) {
+        _stopwatch.stop();
+        _timer?.cancel();
+      } else {
+        _stopwatch.start();
+        _timer = Timer.periodic(const Duration(milliseconds: 100), (_) => setState(() {}));
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final elapsed = _stopwatch.elapsed;
+    final minutes = elapsed.inMinutes.toString().padLeft(2, '0');
+    final seconds = (elapsed.inSeconds % 60).toString().padLeft(2, '0');
+    final tenths = (elapsed.inMilliseconds % 1000) ~/ 100;
+    return CupertinoButton(
+      onPressed: _toggle,
+      child: CupertinoNumericText(
+        '$minutes:$seconds.$tenths',
+        style: _large.copyWith(fontFeatures: const [.tabularFigures()]),
+      ),
+    );
+  }
+}
+
+class const _Knobs() extends StatefulWidget {
+  @override
+  State<_Knobs> createState() => _KnobsState();
+}
+
+class _KnobsState extends State<_Knobs> {
+  var _transition = const NumericTextTransition();
+  double _blur = NumericTextTransition.defaultRelativeBlur;
+  int _value = 1234;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: .stretch,
+      children: [
+        CupertinoButton(
+          onPressed: () => setState(() => _value = _value == 1234 ? 5678 : 1234),
+          child: CupertinoNumericText.value(_value, style: _large, transition: _transition),
+        ),
+        _Slider(
+          label: 'Scale',
+          value: _transition.scale,
+          onChanged: (value) => setState(() => _transition = _transition.copyWith(scale: value)),
+        ),
+        _Slider(
+          label: 'Blur',
+          value: _blur,
+          max: 0.5,
+          onChanged: (value) => setState(() {
+            _blur = value;
+            _transition = _transition.copyWith(blur: .relative(value));
+          }),
+        ),
+        _Slider(
+          label: 'Offset',
+          value: _transition.offset,
+          max: 2,
+          onChanged: (value) => setState(() => _transition = _transition.copyWith(offset: value)),
+        ),
+        _Slider(
+          label: 'Delay',
+          value: _transition.delay,
+          max: 0.5,
+          onChanged: (value) => setState(() => _transition = _transition.copyWith(delay: value)),
+        ),
+        Row(
+          children: [
+            const Expanded(child: Text('Reversed')),
+            CupertinoSwitch(
+              value: _transition.reversed,
+              onChanged: (value) =>
+                  setState(() => _transition = _transition.copyWith(reversed: value)),
+            ),
+          ],
+        ),
+        CupertinoButton(
+          onPressed: () => setState(() {
+            _transition = const NumericTextTransition();
+            _blur = NumericTextTransition.defaultRelativeBlur;
+          }),
+          child: const Text('Reset to iOS'),
+        ),
+      ],
+    );
+  }
+}
+
+class const _Slider({
+  required final String label,
+  required final double value,
+  required final ValueChanged<double> onChanged,
+  final double max = 1,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        SizedBox(width: 64, child: Text(label)),
+        Expanded(
+          child: CupertinoSlider(value: value, max: max, onChanged: onChanged),
+        ),
+        SizedBox(width: 48, child: Text(value.toStringAsFixed(2), textAlign: .end)),
+      ],
+    );
+  }
+}

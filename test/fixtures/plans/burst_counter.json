@@ -1,0 +1,578 @@
+{
+ "id": "burst_counter",
+ "steps": [
+  "95",
+  "96",
+  "97",
+  "98",
+  "99",
+  "100",
+  "101",
+  "102",
+  "103",
+  "104",
+  "105"
+ ],
+ "source": "value",
+ "commits": [
+  0.5,
+  0.62,
+  0.74,
+  0.86,
+  0.98,
+  1.1,
+  1.22,
+  1.3399999999999999,
+  1.46,
+  1.58
+ ],
+ "values": [
+  95,
+  96,
+  97,
+  98,
+  99,
+  100,
+  101,
+  102,
+  103,
+  104,
+  105
+ ],
+ "transitions": [
+  {
+   "from": "95",
+   "to": "96",
+   "activeDuration": 0.8,
+   "ops": [
+    {
+     "op": "blend",
+     "count": 1,
+     "from": 0,
+     "to": 0,
+     "animation": 1
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 1,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 1,
+     "animation": 2
+    }
+   ]
+  },
+  {
+   "from": "96",
+   "to": "97",
+   "activeDuration": 1.0,
+   "ops": [
+    {
+     "op": "blend",
+     "count": 1,
+     "from": 0,
+     "to": 0,
+     "animation": 1
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 1,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    }
+   ]
+  },
+  {
+   "from": "97",
+   "to": "98",
+   "activeDuration": 1.0,
+   "ops": [
+    {
+     "op": "blend",
+     "count": 1,
+     "from": 0,
+     "to": 0,
+     "animation": 1
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 1,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    }
+   ]
+  },
+  {
+   "from": "98",
+   "to": "99",
+   "activeDuration": 1.0,
+   "ops": [
+    {
+     "op": "blend",
+     "count": 1,
+     "from": 0,
+     "to": 0,
+     "animation": 1
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 1,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    }
+   ]
+  },
+  {
+   "from": "99",
+   "to": "100",
+   "activeDuration": 1.0,
+   "ops": [
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 0,
+     "animation": 2
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 1,
+     "animation": 2,
+     "begin": 0.08
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 2,
+     "animation": 2,
+     "begin": 0.16
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0,
+     "animation": 2,
+     "begin": 0.119216
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    }
+   ]
+  },
+  {
+   "from": "100",
+   "to": "101",
+   "activeDuration": 1.0,
+   "ops": [
+    {
+     "op": "blend",
+     "count": 1,
+     "from": 0,
+     "to": 0,
+     "animation": 1
+    },
+    {
+     "op": "blend",
+     "count": 1,
+     "from": 0,
+     "to": 1,
+     "animation": 1
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 2,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    }
+   ]
+  },
+  {
+   "from": "101",
+   "to": "102",
+   "activeDuration": 1.0,
+   "ops": [
+    {
+     "op": "blend",
+     "count": 1,
+     "from": 0,
+     "to": 0,
+     "animation": 1
+    },
+    {
+     "op": "blend",
+     "count": 1,
+     "from": 0,
+     "to": 1,
+     "animation": 1
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 2,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    }
+   ]
+  },
+  {
+   "from": "102",
+   "to": "103",
+   "activeDuration": 1.0,
+   "ops": [
+    {
+     "op": "blend",
+     "count": 1,
+     "from": 0,
+     "to": 0,
+     "animation": 1
+    },
+    {
+     "op": "blend",
+     "count": 1,
+     "from": 0,
+     "to": 1,
+     "animation": 1
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 2,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    }
+   ]
+  },
+  {
+   "from": "103",
+   "to": "104",
+   "activeDuration": 1.0,
+   "ops": [
+    {
+     "op": "blend",
+     "count": 1,
+     "from": 0,
+     "to": 0,
+     "animation": 1
+    },
+    {
+     "op": "blend",
+     "count": 1,
+     "from": 0,
+     "to": 1,
+     "animation": 1
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 2,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    }
+   ]
+  },
+  {
+   "from": "104",
+   "to": "105",
+   "activeDuration": 1.0,
+   "ops": [
+    {
+     "op": "blend",
+     "count": 1,
+     "from": 0,
+     "to": 0,
+     "animation": 1
+    },
+    {
+     "op": "blend",
+     "count": 1,
+     "from": 0,
+     "to": 1,
+     "animation": 1
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 2,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    }
+   ]
+  }
+ ]
+}

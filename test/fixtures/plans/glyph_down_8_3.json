@@ -1,0 +1,33 @@
+{
+ "id": "glyph_down_8_3",
+ "steps": [
+  "8",
+  "3"
+ ],
+ "source": "down",
+ "commits": [
+  0.5
+ ],
+ "values": null,
+ "transitions": [
+  {
+   "from": "8",
+   "to": "3",
+   "activeDuration": 0.8,
+   "ops": [
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 0,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0,
+     "animation": 2
+    }
+   ]
+  }
+ ]
+}

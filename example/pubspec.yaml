@@ -1,0 +1,20 @@
+name: cupertino_numeric_text_example
+description: Shows cupertino_numeric_text in a counter, a price, a stopwatch and a knob playground.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.7
+  flutter: ">=3.47.8"
+
+dependencies:
+  cupertino_numeric_text:
+    path: ..
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  very_good_analysis: ^11.0.0
+
+flutter:
+  uses-material-design: false

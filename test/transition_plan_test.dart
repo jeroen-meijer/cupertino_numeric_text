@@ -30,8 +30,8 @@ void main() {
   group('TransitionPlan.between', () {
     for (final recorded in _recordedPlans()) {
       final id = recorded['id']! as String;
-      // Later commits in a burst start from a text that is still animating; the recorded old list
-      // then holds the departing glyphs too, which a plan between two strings does not describe.
+      // Later commits in a burst start from a text that is still animating. The recorded old list
+      // then also holds the departing glyphs, which a plan between two strings does not describe.
       final transition = (recorded['transitions']! as List<Object?>).first! as Map<String, Object?>;
       if (transition['ops'] == null) continue;
 

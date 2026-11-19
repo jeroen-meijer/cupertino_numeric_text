@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:checks/checks.dart';
 import 'package:cupertino_numeric_text/cupertino_numeric_text.dart';
 import 'package:flutter/widgets.dart';
@@ -167,6 +169,58 @@ void main() {
         check(because: 'frame at $time', frame.region(tenth)).deepEquals(expected);
       });
     });
+  });
+
+  group('a glyph that arrives', () {
+    // A glyph this tall swings back about 0.6 px after its overshoot, which is more than the half
+    // pixel that moves a glyph to another pixel row.
+    const tall = TextStyle(fontFamily: 'ContextTest', fontSize: 100, color: Color(0xFF000000));
+
+    /// The height of the ink centroid in [pixels], weighted by how dark each pixel is.
+    double centroidY(List<int> pixels, int width) {
+      var ink = 0.0;
+      var weighted = 0.0;
+      for (var i = 0; i < pixels.length; i += 4) {
+        final dark = 1 - pixels[i] / 255;
+        ink += dark;
+        weighted += dark * (i ~/ 4 ~/ width);
+      }
+      return weighted / ink;
+    }
+
+    for (var tenth = 0; tenth < 10; tenth++) {
+      final top = tenth / 10;
+      testWidgets('at a height of +$top px does not hop once it is in its place', (tester) async {
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        Widget text(String text) => scene(
+          Padding(
+            padding: .only(top: top),
+            child: CupertinoNumericText(text, style: tall),
+          ),
+        );
+        await tester.pumpWidget(text('9'));
+        final cell = textRect(tester).inflate(30);
+        final width = cell.width.ceil();
+        final settled = centroidY((await capture(tester)).region(cell), width);
+        await tester.pumpWidget(text('1'));
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(text('9'));
+        final distances = <(Duration, double)>[];
+        await _eachFrameUntilSettled(tester, (frame, time) async {
+          distances.add((time, (centroidY(frame.region(cell), width) - settled).abs()));
+        });
+
+        // From when the glyph is last more than a pixel and a half away, it only comes closer.
+        final close = distances.skip(distances.lastIndexWhere((entry) => entry.$2 > 1.5) + 1);
+        var closest = double.infinity;
+        for (final (time, distance) in close) {
+          closest = math.min(closest, distance);
+          check(because: 'frame at $time', distance - closest).isLessThan(0.5);
+        }
+      });
+    }
   });
 
   group('letter spacing', () {

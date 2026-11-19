@@ -426,27 +426,39 @@ class RenderNumericText extends RenderBox {
         _measureInk([glyph.context], glyph.style);
       }
     }
+    final pixels = _verticalPixelScale();
     for (final layer in TextLayer.values) {
       for (final (glyph, origin) in placed) {
-        if (glyph.paints(layer)) _paintGlyph(context.canvas, glyph, origin, layer);
+        if (glyph.paints(layer)) _paintGlyph(context.canvas, glyph, origin, layer, pixels);
       }
     }
   }
 
-  void _paintGlyph(Canvas canvas, _Glyph glyph, Offset origin, TextLayer layer) {
-    final shifted = glyph.shifts.fold(origin, (origin, shift) => origin + shift.offsetAt(_time));
+  /// Device pixels per logical pixel down the screen, or null when the box is rotated or skewed on
+  /// the screen.
+  double? _verticalPixelScale() {
+    final transform = getTransformTo(null);
+    if (transform.entry(0, 1) != 0 || transform.entry(1, 0) != 0) return null;
+    return transform.entry(1, 1).abs();
+  }
+
+  /// Paints [layer] of [glyph], whose place is [origin], with [pixels] device pixels per logical
+  /// pixel down the screen.
+  void _paintGlyph(Canvas canvas, _Glyph glyph, Offset origin, TextLayer layer, double? pixels) {
     final ink = glyph.ink;
     final center = ink.center;
+    final appearances = [
+      for (final effect in glyph.effects.reversed)
+        effect.appearanceAt(_time, ink.height, _transition),
+    ];
+    if (appearances.any((appearance) => appearance.opacity < _transparent)) return;
+    final shifted = glyph.shifts.fold(origin, (origin, shift) => origin + shift.offsetAt(_time));
+    final drop = shifted.dy - origin.dy + _originDrop(appearances, center);
     final saveCount = canvas.getSaveCount();
     canvas
       ..save()
-      ..translate(shifted.dx, shifted.dy);
-    for (final effect in glyph.effects.reversed) {
-      final appearance = effect.appearanceAt(_time, ink.height, _transition);
-      if (appearance.opacity < _transparent) {
-        canvas.restoreToCount(saveCount);
-        return;
-      }
+      ..translate(shifted.dx, shifted.dy + _towardWholePixels(drop, pixels));
+    for (final appearance in appearances) {
       canvas
         ..translate(center.dx, center.dy + appearance.dy)
         ..scale(appearance.scale)
@@ -465,6 +477,25 @@ class RenderNumericText extends RenderBox {
     }
     glyph.paint(canvas, layer);
     canvas.restoreToCount(saveCount);
+  }
+
+  /// How far [appearances], drawn one inside the other, move a glyph's origin down, for a glyph
+  /// whose ink is centered on [center].
+  static double _originDrop(List<GlyphAppearance> appearances, Offset center) {
+    return appearances.reversed.fold(
+      0,
+      (drop, appearance) => center.dy + appearance.dy + (drop - center.dy) * appearance.scale,
+    );
+  }
+
+  /// How far to move a glyph that is [drop] logical pixels below its place, so that it is a whole
+  /// number of device pixels from its place, rounding towards it. Text is drawn on whole device
+  /// pixels vertically, so a glyph less than a pixel from its place would otherwise hop between
+  /// two pixel rows while it settles.
+  static double _towardWholePixels(double drop, double? pixels) {
+    if (pixels == null || pixels == 0) return 0;
+    final devicePixels = drop * pixels;
+    return (devicePixels.truncateToDouble() - devicePixels) / pixels;
   }
 
   /// Opacities that round to fully transparent and fully opaque in eight bits.

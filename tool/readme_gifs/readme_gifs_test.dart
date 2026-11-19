@@ -16,7 +16,8 @@ const _font = String.fromEnvironment('FONT');
 /// The directory to write the frames to.
 const _out = String.fromEnvironment('OUT');
 
-const _framesPerSecond = 50;
+/// The frame rate of the GIFs.
+const _framesPerSecond = int.fromEnvironment('FPS');
 
 /// Pixels per point.
 const _scale = 2.0;
@@ -125,7 +126,6 @@ final _showcases = [
   }),
   _Showcase('knobs', const Size(360, 240), [0, 1.0, 2.2], 3.2, (step) {
     final text = step == 1 ? '5678' : '1234';
-    final direction = step == 2 ? NumericTextDirection.down : NumericTextDirection.up;
     Widget variant(String name, NumericTextTransition transition) {
       return Column(
         mainAxisSize: .min,
@@ -134,7 +134,7 @@ final _showcases = [
           Text(name, style: _sf(13, color: _label)),
           CupertinoNumericText(
             text,
-            direction: direction,
+            direction: step == 2 ? .down : .up,
             style: _sf(40, weight: 600).copyWith(fontFeatures: _tabular),
             transition: transition,
           ),

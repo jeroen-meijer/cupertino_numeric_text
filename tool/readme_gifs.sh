@@ -29,6 +29,7 @@ set -- ${1:+--plain-name "$1"}
 flutter test tool/readme_gifs/readme_gifs_test.dart \
   --dart-define=FONT="$FONT" \
   --dart-define=OUT="$FRAMES" \
+  --dart-define=FPS="$FPS" \
   "$@"
 
 for showcase in "$FRAMES"/*/; do

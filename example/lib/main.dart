@@ -28,6 +28,7 @@ class const _Showcase() extends StatelessWidget {
             _Section(title: 'Price', child: _Price()),
             _Section(title: 'Stopwatch', child: _Stopwatch()),
             _Section(title: 'Style', child: _Ticker()),
+            _Section(title: 'Size', child: _Basket()),
             _Section(title: 'Knobs', child: _Knobs()),
           ],
         ),
@@ -203,6 +204,58 @@ class _TickerState extends State<_Ticker> {
           children: [
             const Expanded(child: Text('Blend style like iOS')),
             CupertinoSwitch(value: _blend, onChanged: (value) => setState(() => _blend = value)),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class const _Basket() extends StatefulWidget {
+  @override
+  State<_Basket> createState() => _BasketState();
+}
+
+class _BasketState extends State<_Basket> {
+  int _count = 9;
+  bool _ease = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: .stretch,
+      children: [
+        Row(
+          mainAxisAlignment: .center,
+          spacing: 12,
+          children: [
+            const Icon(CupertinoIcons.bag, size: 40),
+            CupertinoNumericText.value(
+              _count,
+              style: _large,
+              textAlign: .center,
+              transition: NumericTextTransition(animateSize: _ease),
+            ),
+            const Text('items'),
+          ],
+        ),
+        Row(
+          mainAxisAlignment: .center,
+          children: [
+            CupertinoButton(
+              onPressed: _count < 10 ? null : () => setState(() => _count ~/= 10),
+              child: const Text('÷ 10'),
+            ),
+            CupertinoButton(
+              onPressed: _count > 99999 ? null : () => setState(() => _count = _count * 10 + 9),
+              child: const Text('× 10'),
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            const Expanded(child: Text('Ease the size')),
+            CupertinoSwitch(value: _ease, onChanged: (value) => setState(() => _ease = value)),
           ],
         ),
       ],

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'numeric_text_direction.dart';
@@ -31,6 +32,8 @@ class CupertinoNumericText extends StatefulWidget {
     super.key,
     NumericTextDirection this.direction = .up,
     this.style,
+    this.textAlign,
+    this.semanticsLabel,
     this.transition = const NumericTextTransition(),
   }) : value = null;
 
@@ -43,6 +46,8 @@ class CupertinoNumericText extends StatefulWidget {
     super.key,
     String Function(num value)? format,
     this.style,
+    this.textAlign,
+    this.semanticsLabel,
     this.transition = const NumericTextTransition(),
   }) : text = format?.call(value) ?? value.toString(),
        direction = null;
@@ -64,11 +69,36 @@ class CupertinoNumericText extends StatefulWidget {
   /// it in the way iOS does, turn on [NumericTextTransition.animateStyle].
   final TextStyle? style;
 
+  /// Where the text sits when the widget is wider or narrower than the text, or the closest
+  /// [DefaultTextStyle]'s alignment when null.
+  ///
+  /// The widget is wider when its parent makes it so, and wider or narrower while it eases to a new
+  /// size with [NumericTextTransition.animateSize].
+  final TextAlign? textAlign;
+
+  /// What accessibility reads instead of [text], for example "12 euros 99" for "€ 12,99".
+  final String? semanticsLabel;
+
   /// How changes animate.
   final NumericTextTransition transition;
 
   @override
   State<CupertinoNumericText> createState() => _CupertinoNumericTextState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(StringProperty('text', text))
+      ..add(DiagnosticsProperty<num>('value', value, defaultValue: null))
+      ..add(EnumProperty<NumericTextDirection>('direction', direction, defaultValue: null))
+      ..add(EnumProperty<TextAlign>('textAlign', textAlign, defaultValue: null))
+      ..add(StringProperty('semanticsLabel', semanticsLabel, defaultValue: null))
+      ..add(
+        DiagnosticsProperty('transition', transition, defaultValue: const NumericTextTransition()),
+      );
+    style?.debugFillProperties(properties);
+  }
 }
 
 class _CupertinoNumericTextState extends State<CupertinoNumericText>
@@ -90,6 +120,8 @@ class _CupertinoNumericTextState extends State<CupertinoNumericText>
     return _NumericText(
       text: widget.text,
       style: style,
+      textAlign: widget.textAlign ?? DefaultTextStyle.of(context).textAlign ?? .start,
+      semanticsLabel: widget.semanticsLabel,
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
       direction: _direction,
@@ -102,6 +134,8 @@ class _CupertinoNumericTextState extends State<CupertinoNumericText>
 class const _NumericText({
   required final String text,
   required final TextStyle style,
+  required final TextAlign textAlign,
+  required final String? semanticsLabel,
   required final TextDirection textDirection,
   required final TextScaler textScaler,
   required final NumericTextDirection direction,
@@ -115,6 +149,8 @@ class const _NumericText({
       style: style,
       textDirection: textDirection,
       textScaler: textScaler,
+      textAlign: textAlign,
+      semanticsLabel: semanticsLabel,
       direction: direction,
       transition: transition,
       vsync: vsync,
@@ -132,6 +168,8 @@ class const _NumericText({
       ..text = text
       ..style = style
       ..textDirection = textDirection
-      ..textScaler = textScaler;
+      ..textScaler = textScaler
+      ..textAlign = textAlign
+      ..semanticsLabel = semanticsLabel;
   }
 }

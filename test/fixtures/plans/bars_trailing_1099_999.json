@@ -1,0 +1,53 @@
+{
+ "id": "bars_trailing_1099_999",
+ "steps": [
+  "1099",
+  "999"
+ ],
+ "source": "value",
+ "commits": [
+  0.5
+ ],
+ "values": [
+  1099,
+  999
+ ],
+ "transitions": [
+  {
+   "from": "1099",
+   "to": "999",
+   "activeDuration": 0.919216,
+   "ops": [
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 0,
+     "animation": 2,
+     "inverted": true
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0,
+     "animation": 2,
+     "inverted": true
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 1,
+     "animation": 2,
+     "begin": 0.119216,
+     "inverted": true
+    },
+    {
+     "op": "blend",
+     "count": 2,
+     "from": 2,
+     "to": 1,
+     "animation": 1
+    }
+   ]
+  }
+ ]
+}

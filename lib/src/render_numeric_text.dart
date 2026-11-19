@@ -21,6 +21,10 @@ import 'transition_plan.dart';
 ///
 /// Departing glyphs keep the style they had and arriving glyphs take the current one. Glyphs that
 /// stay take a new style at once, or blend into it when [NumericTextTransition.animateStyle] is on.
+///
+/// The box takes the size of the text at once, or eases into it when
+/// [NumericTextTransition.animateSize] is on. Where the box is wider or narrower than the text,
+/// [textAlign] places the text.
 class RenderNumericText extends RenderBox {
   /// A box showing [text] in [style].
   new({
@@ -28,9 +32,11 @@ class RenderNumericText extends RenderBox {
     required TextStyle style,
     required TextDirection textDirection,
     required TextScaler textScaler,
+    required this._textAlign,
     required this.direction,
     required this._transition,
     required TickerProvider vsync,
+    this._semanticsLabel,
   }) : _text = text,
        _style = style,
        _vsync = vsync,
@@ -58,6 +64,19 @@ class RenderNumericText extends RenderBox {
   /// Glyphs that stay through a change and have not been painted at their new place yet, with
   /// where they were before the change, in the space of [_layerOwner].
   final _unplacedGlyphs = <_Glyph, ({Offset from, Duration start})>{};
+
+  /// Running eases of the box from the sizes of earlier texts, with their offsets from the current
+  /// text's size.
+  final _resizes = <_Shift>[];
+
+  /// Whether the next layout eases the box from the size of the text laid out before.
+  var _resizeOnLayout = false;
+
+  /// The size of the text as of the last layout.
+  Size? _laidOutTextSize;
+
+  /// Where the text starts in the box, as of the last layout.
+  Offset _textOffset = .zero;
 
   /// The text to show. Setting a different text animates the change.
   String get text => _text;
@@ -97,6 +116,24 @@ class RenderNumericText extends RenderBox {
     if (value == _textPainter.textDirection) return;
     _textPainter.textDirection = value;
     markNeedsLayout();
+    markNeedsSemanticsUpdate();
+  }
+
+  /// How the text sits in the box where the box is wider or narrower than the text.
+  TextAlign get textAlign => _textAlign;
+  TextAlign _textAlign;
+  set textAlign(TextAlign value) {
+    if (value == _textAlign) return;
+    _textAlign = value;
+    markNeedsLayout();
+  }
+
+  /// The label for accessibility, or null to read [text].
+  String? get semanticsLabel => _semanticsLabel;
+  String? _semanticsLabel;
+  set semanticsLabel(String? value) {
+    if (value == _semanticsLabel) return;
+    _semanticsLabel = value;
     markNeedsSemanticsUpdate();
   }
 
@@ -162,6 +199,7 @@ class RenderNumericText extends RenderBox {
         ..effects.add(GlyphArrival(start: _time + cue.delay, direction: direction));
     }
     _glyphs = next.cast();
+    _resizeOnLayout = _transition.animateSize;
     if (!_ticker.isActive) _ticker.start();
   }
 
@@ -173,6 +211,7 @@ class RenderNumericText extends RenderBox {
         glyph.blend = _StyleBlend(glyph.styleAt(_time), _time, _transition);
         _stay(glyph, position);
       }
+      _resizeOnLayout = _transition.animateSize;
       if (!_ticker.isActive) _ticker.start();
     }
     markNeedsLayout();
@@ -196,6 +235,8 @@ class RenderNumericText extends RenderBox {
     }
     _departing.clear();
     _unplacedGlyphs.clear();
+    _resizes.clear();
+    _resizeOnLayout = false;
     for (final glyph in _glyphs) {
       glyph.effects.clear();
       glyph.shifts.clear();
@@ -211,7 +252,11 @@ class RenderNumericText extends RenderBox {
       if (gone) departing.glyph.dispose();
       return gone;
     });
-    var running = _departing.isNotEmpty || _unplacedGlyphs.isNotEmpty;
+    if (_resizes.isNotEmpty) {
+      _resizes.removeWhere((resize) => resize.isSettledAt(elapsed));
+      markNeedsLayout();
+    }
+    var running = _departing.isNotEmpty || _unplacedGlyphs.isNotEmpty || _resizes.isNotEmpty;
     for (final glyph in _glyphs) {
       glyph.prune(elapsed, _transition);
       running = running || glyph.isAnimating;
@@ -257,34 +302,70 @@ class RenderNumericText extends RenderBox {
   }
 
   @override
-  double computeMinIntrinsicWidth(double height) => _layoutText().width;
+  double computeMinIntrinsicWidth(double height) => _shownSize.width;
 
   @override
-  double computeMaxIntrinsicWidth(double height) => _layoutText().width;
+  double computeMaxIntrinsicWidth(double height) => _shownSize.width;
 
   @override
-  double computeMinIntrinsicHeight(double width) => _layoutText().height;
+  double computeMinIntrinsicHeight(double width) => _shownSize.height;
 
   @override
-  double computeMaxIntrinsicHeight(double width) => _layoutText().height;
+  double computeMaxIntrinsicHeight(double width) => _shownSize.height;
 
   @override
   double computeDistanceToActualBaseline(TextBaseline baseline) {
-    _layoutText();
-    return _textPainter.computeDistanceToActualBaseline(baseline);
+    return _textOffset.dy + _textPainter.computeDistanceToActualBaseline(baseline);
   }
 
   @override
   Size computeDryLayout(covariant BoxConstraints constraints) {
-    return constraints.constrain(_layoutText().size);
+    return constraints.constrain(_shownSize);
   }
 
-  TextPainter _layoutText() => _textPainter..layout();
+  @override
+  double computeDryBaseline(covariant BoxConstraints constraints, TextBaseline baseline) {
+    final shown = _shownSize;
+    final textOffset = _textOffsetIn(constraints.constrain(shown), shown);
+    return textOffset.dy + _textPainter.computeDistanceToActualBaseline(baseline);
+  }
+
+  /// The size the box shows now: the text's size, eased from the sizes of earlier texts.
+  Size get _shownSize {
+    final textSize = (_textPainter..layout()).size;
+    final shown = _resizes.fold(textSize, (size, resize) => size + resize.offsetAt(_time));
+    final from = _laidOutTextSize;
+    return _resizeOnLayout && from != null ? shown + _difference(from, textSize) : shown;
+  }
+
+  static Offset _difference(Size a, Size b) => Offset(a.width - b.width, a.height - b.height);
+
+  /// Where the text starts in a box of [size] that shows [shown]: placed by [textAlign] across,
+  /// and centered in the eased height.
+  Offset _textOffsetIn(Size size, Size shown) {
+    final textSize = _textPainter.size;
+    final ltr = textDirection == .ltr;
+    final across = switch (_textAlign) {
+      .left => 0.0,
+      .right => 1.0,
+      .center => 0.5,
+      .start || .justify => ltr ? 0.0 : 1.0,
+      .end => ltr ? 1.0 : 0.0,
+    };
+    return Offset((size.width - textSize.width) * across, (shown.height - textSize.height) / 2);
+  }
 
   @override
   void performLayout() {
-    _layoutText();
-    size = constraints.constrain(_textPainter.size);
+    final shown = _shownSize;
+    final textSize = _textPainter.size;
+    if (_laidOutTextSize case final from? when _resizeOnLayout && from != textSize) {
+      _resizes.add(_Shift(_difference(from, textSize), _time, _transition));
+    }
+    _resizeOnLayout = false;
+    _laidOutTextSize = textSize;
+    size = constraints.constrain(shown);
+    _textOffset = _textOffsetIn(size, shown);
     final baseline = _textPainter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
     final glyphStyle = _glyphStyle;
     var offset = 0;
@@ -297,13 +378,16 @@ class RenderNumericText extends RenderBox {
       final left = boxes.isEmpty
           ? glyph.origin.dx
           : boxes.map((box) => box.left).reduce((a, b) => a < b ? a : b);
-      glyph.origin = Offset(left, baseline);
+      glyph.origin = _textOffset + Offset(left, baseline);
       offset = end;
     }
   }
 
   @override
   bool get isRepaintBoundary => true;
+
+  @override
+  bool hitTestSelf(Offset position) => true;
 
   /// The closest ancestor that paints into its own layer. Departing glyphs stay put in its space.
   RenderObject? get _layerOwner {
@@ -323,7 +407,7 @@ class RenderNumericText extends RenderBox {
   @override
   void paint(PaintingContext context, Offset offset) {
     if (!_ticker.isActive) {
-      _textPainter.paint(context.canvas, offset);
+      _textPainter.paint(context.canvas, offset + _textOffset);
       return;
     }
     final position = _positionInLayerOwner();
@@ -387,7 +471,7 @@ class RenderNumericText extends RenderBox {
   void describeSemanticsConfiguration(SemanticsConfiguration config) {
     super.describeSemanticsConfiguration(config);
     config
-      ..label = _text
+      ..label = _semanticsLabel ?? _text
       ..textDirection = textDirection;
   }
 }
@@ -493,7 +577,8 @@ sealed class _LayoutMotion {
   bool isSettledAt(Duration time) => _simulation.isDone(_seconds(time));
 }
 
-/// A slide that starts at [delta] from a glyph's place.
+/// A move that starts [delta] away from where it ends: a glyph sliding to its place, or the box
+/// easing to the size of its text.
 final class _Shift extends _LayoutMotion {
   new(this.delta, super.start, super.transition);
 

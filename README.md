@@ -34,6 +34,38 @@ CupertinoNumericText('12:05', direction: .down)
 
 The text can change on every frame. A change that comes in while the previous one is still running starts from wherever that one is, the way iOS does it.
 
+For a counter or a timer, use tabular figures so that every digit is equally wide and the text keeps its width (SwiftUI's `.monospacedDigit()`):
+
+```dart
+CupertinoNumericText.value(
+  seconds,
+  style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
+)
+```
+
+Like `Text`, the widget takes a `textAlign` for when it is wider than its text, and a `semanticsLabel` for screen readers.
+
+## Changing the size
+
+By default the widget takes the size of a new text at once. The glyphs still move smoothly, but widgets next to it jump. Turn on `animateSize` to ease the widget's own size on the same spring as the glyphs, so its neighbours move out of the way like they do in a SwiftUI `withAnimation`:
+
+```dart
+Row(
+  mainAxisAlignment: .center,
+  children: [
+    const Icon(CupertinoIcons.bag),
+    CupertinoNumericText.value(
+      count,
+      textAlign: .center,
+      transition: const NumericTextTransition(animateSize: true),
+    ),
+    const Text('items'),
+  ],
+)
+```
+
+Set `textAlign` to the edge of the widget that stays put: `.start` when the widget grows away from its start, `.center` in a centered row, `.end` when it grows towards its start. The glyphs then land exactly where they end up while the box eases.
+
 ## Changing the style
 
 A new style (color, weight, size) applies at once and does not stop a running change. Glyphs that are leaving keep the old style, and glyphs that arrive use the new one. Animate the style yourself if you want it to ease, for example with `AnimatedDefaultTextStyle`:
@@ -69,6 +101,9 @@ CupertinoNumericText.value(
 | `reversed` | false | Run the cascade right to left |
 | `layoutSpring` | SwiftUI's default animation | How glyphs that stay slide to their new place |
 | `animateStyle` | false | Blend a new style on `layoutSpring`, the way iOS does when the style changes in the same animation |
+| `animateSize` | false | Ease the widget's size on `layoutSpring`, so neighbours move smoothly like in a SwiftUI `withAnimation` |
+
+Turn on `animateStyle` and `animateSize` together to get everything a SwiftUI `withAnimation` around the change does.
 
 ```dart
 CupertinoNumericText.value(
@@ -79,7 +114,7 @@ CupertinoNumericText.value(
 
 ## Notes
 
-- One line of text. The widget takes the size of the new text at once.
+- One line of text.
 - The look depends on the font. On iOS, Flutter's default Cupertino font is SF, which is what SwiftUI uses. With another font, the motion is the same but the glyphs are not.
 - Like iOS 26, changes also animate when the platform asks to reduce motion.
 - The widget paints into its own layer, so an animating number does not repaint its surroundings. Offscreen layers are used only while a glyph is visibly blurred or translucent, under half a second per changing glyph.
@@ -87,4 +122,4 @@ CupertinoNumericText.value(
 
 ## Example
 
-[`example/`](example/) has a counter, a price, a stopwatch, a number that changes color and a playground for the transition parameters.
+[`example/`](example/) has a counter, a price, a stopwatch, a number that changes color, a number between other widgets and a playground for the transition parameters.

@@ -47,7 +47,19 @@ class const NumericTextTransition({
   /// Off by default: a new style applies at once, so that a style animated from outside, for
   /// example by an [AnimatedDefaultTextStyle], shows exactly as given.
   final bool animateStyle = false,
-}) {
+
+  /// Whether the widget's own size eases from the old text to the new one on [layoutSpring], the
+  /// way a SwiftUI view resizes inside `withAnimation`.
+  ///
+  /// Widgets next to the text then move out of the way smoothly instead of jumping. The text keeps
+  /// the place it ends up in while the box eases, as long as [CupertinoNumericText.textAlign]
+  /// matches the edge of the widget that stays put: start in a row that starts with the text,
+  /// center in a centered row, end when the widget grows towards its start.
+  ///
+  /// The size follows text changes, and style changes when [animateStyle] is on. Off by default:
+  /// the widget takes the size of a new text at once.
+  final bool animateSize = false,
+}) with Diagnosticable {
   /// {@macro numeric_text_transition}
   this
     : assert(scale >= 0, 'scale must not be negative'),
@@ -85,6 +97,7 @@ class const NumericTextTransition({
     bool? reversed,
     SpringDescription? layoutSpring,
     bool? animateStyle,
+    bool? animateSize,
   }) {
     return NumericTextTransition(
       scale: scale ?? this.scale,
@@ -94,7 +107,30 @@ class const NumericTextTransition({
       reversed: reversed ?? this.reversed,
       layoutSpring: layoutSpring ?? this.layoutSpring,
       animateStyle: animateStyle ?? this.animateStyle,
+      animateSize: animateSize ?? this.animateSize,
     );
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DoubleProperty('scale', scale, defaultValue: defaultScale))
+      ..add(
+        DiagnosticsProperty(
+          'blur',
+          blur,
+          defaultValue: const NumericTextBlur.relative(defaultRelativeBlur),
+        ),
+      )
+      ..add(DoubleProperty('offset', offset, defaultValue: defaultOffset))
+      ..add(DoubleProperty('delay', delay, defaultValue: defaultDelay))
+      ..add(FlagProperty('reversed', value: reversed, ifTrue: 'reversed'))
+      ..add(
+        DiagnosticsProperty('layoutSpring', layoutSpring, defaultValue: defaultLayoutSpring),
+      )
+      ..add(FlagProperty('animateStyle', value: animateStyle, ifTrue: 'animates style'))
+      ..add(FlagProperty('animateSize', value: animateSize, ifTrue: 'animates size'));
   }
 
   @override
@@ -108,7 +144,8 @@ class const NumericTextTransition({
         other.layoutSpring.mass == layoutSpring.mass &&
         other.layoutSpring.stiffness == layoutSpring.stiffness &&
         other.layoutSpring.damping == layoutSpring.damping &&
-        other.animateStyle == animateStyle;
+        other.animateStyle == animateStyle &&
+        other.animateSize == animateSize;
   }
 
   @override
@@ -122,6 +159,7 @@ class const NumericTextTransition({
     layoutSpring.stiffness,
     layoutSpring.damping,
     animateStyle,
+    animateSize,
   );
 }
 
@@ -152,6 +190,9 @@ final class const _RelativeBlur(final double fraction) extends NumericTextBlur {
   double resolveSigma(double inkHeight) => fraction * inkHeight;
 
   @override
+  String toString() => 'NumericTextBlur.relative($fraction)';
+
+  @override
   bool operator ==(Object other) => other is _RelativeBlur && other.fraction == fraction;
 
   @override
@@ -163,6 +204,9 @@ final class const _RadiusBlur(final double radius) extends NumericTextBlur {
 
   @override
   double resolveSigma(double inkHeight) => radius;
+
+  @override
+  String toString() => 'NumericTextBlur.radius($radius)';
 
   @override
   bool operator ==(Object other) => other is _RadiusBlur && other.radius == radius;

@@ -1,0 +1,104 @@
+{
+ "id": "bars_center_burst",
+ "steps": [
+  "99",
+  "100",
+  "1000"
+ ],
+ "source": "value",
+ "commits": [
+  0.5,
+  0.62
+ ],
+ "values": [
+  99,
+  100,
+  1000
+ ],
+ "transitions": [
+  {
+   "from": "99",
+   "to": "100",
+   "activeDuration": 0.96,
+   "ops": [
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 0,
+     "animation": 2
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 1,
+     "animation": 2,
+     "begin": 0.08
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 2,
+     "animation": 2,
+     "begin": 0.16
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 1,
+     "animation": 2,
+     "begin": 0.119216
+    }
+   ]
+  },
+  {
+   "from": "100",
+   "to": "1000",
+   "activeDuration": 1.0,
+   "ops": [
+    {
+     "op": "blend",
+     "count": 1,
+     "from": 0,
+     "to": 0,
+     "animation": 1
+    },
+    {
+     "op": "blend",
+     "count": 1,
+     "from": 0,
+     "to": 1,
+     "animation": 1
+    },
+    {
+     "op": "blend",
+     "count": 1,
+     "from": 0,
+     "to": 2,
+     "animation": 1
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 3,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0
+    }
+   ]
+  }
+ ]
+}

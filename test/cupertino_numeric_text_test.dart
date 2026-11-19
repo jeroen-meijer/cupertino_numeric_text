@@ -62,6 +62,55 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('reads its semantics label instead of its text', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _scene(const CupertinoNumericText('€ 12', semanticsLabel: '12 euros', style: _style)),
+    );
+
+    check(tester.getSemantics(find.byType(CupertinoNumericText)).label).equals('12 euros');
+    semantics.dispose();
+  });
+
+  testWidgets('takes taps on its text', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      _scene(
+        GestureDetector(
+          onTap: () => taps++,
+          child: const CupertinoNumericText('1', style: _style),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byType(CupertinoNumericText));
+
+    check(taps).equals(1);
+  });
+
+  testWidgets('places its text by textAlign in a wider box', (tester) async {
+    Widget aligned(TextAlign? align, {TextDirection direction = .ltr}) => _scene(
+      Directionality(
+        textDirection: direction,
+        child: SizedBox(
+          width: 100,
+          child: CupertinoNumericText('123', textAlign: align, style: _style),
+        ),
+      ),
+    );
+
+    for (final (align, direction, left) in [
+      (null, TextDirection.ltr, 0.0),
+      (TextAlign.center, TextDirection.ltr, 20.0),
+      (TextAlign.end, TextDirection.ltr, 40.0),
+      (TextAlign.start, TextDirection.rtl, 40.0),
+      (TextAlign.left, TextDirection.rtl, 0.0),
+    ]) {
+      await tester.pumpWidget(aligned(align, direction: direction));
+      expect(_render(tester), paints..paragraph(offset: Offset(left, 0)));
+    }
+  });
+
   testWidgets('formats a value', (tester) async {
     await tester.pumpWidget(
       _scene(CupertinoNumericText.value(5, format: (value) => '$value items', style: _style)),
@@ -215,6 +264,96 @@ void main() {
         ..not((it) => it.deepEquals(expected));
       await tester.pumpAndSettle();
       check(await _capture(tester)).deepEquals(expected);
+    });
+  });
+
+  group('animateSize', () {
+    const transition = NumericTextTransition(animateSize: true);
+    final neighbour = GlobalKey();
+
+    Widget row(String text, {NumericTextTransition transition = transition}) => _scene(
+      Row(
+        mainAxisSize: .min,
+        children: [
+          CupertinoNumericText(text, style: _style, textAlign: .center, transition: transition),
+          SizedBox(key: neighbour, width: 10, height: 10),
+        ],
+      ),
+    );
+
+    testWidgets('eases the box and its neighbours to the size of the new text', (tester) async {
+      await tester.pumpWidget(row('99'));
+      final start = tester.getTopLeft(find.byKey(neighbour)).dx;
+      await tester.pumpWidget(row('100'));
+      check(tester.getSize(find.byType(CupertinoNumericText)).width).equals(40);
+
+      await tester.pump(const Duration(milliseconds: 100));
+      check(tester.getSize(find.byType(CupertinoNumericText)).width)
+        ..isGreaterThan(40)
+        ..isLessThan(60);
+      check(tester.getTopLeft(find.byKey(neighbour)).dx)
+        ..isGreaterThan(start)
+        ..isLessThan(start + 10);
+
+      await tester.pumpAndSettle();
+      check(tester.getSize(find.byType(CupertinoNumericText)).width).equals(60);
+      check(tester.getTopLeft(find.byKey(neighbour)).dx).equals(start + 10);
+    });
+
+    testWidgets('carries on from where the box is when the text changes again', (tester) async {
+      await tester.pumpWidget(row('9'));
+      await tester.pumpWidget(row('100'));
+      await tester.pump(const Duration(milliseconds: 100));
+      final width = tester.getSize(find.byType(CupertinoNumericText)).width;
+
+      await tester.pumpWidget(row('9'));
+
+      check(tester.getSize(find.byType(CupertinoNumericText)).width).isCloseTo(width, 1e-9);
+      await tester.pumpAndSettle();
+      check(tester.getSize(find.byType(CupertinoNumericText)).width).equals(20);
+    });
+
+    testWidgets('draws the same glyphs as a box that resizes at once', (tester) async {
+      Future<List<Uint8List>> frames(NumericTextTransition transition) async {
+        Widget text(String text) => _scene(
+          CupertinoNumericText(text, style: _style, textAlign: .center, transition: transition),
+        );
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(text('99'));
+        await tester.pumpWidget(text('100'));
+        final frames = <Uint8List>[];
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+          frames.add(await _capture(tester));
+        }
+        await tester.pumpAndSettle();
+        return frames;
+      }
+
+      final resized = await frames(transition);
+      final jumped = await frames(const NumericTextTransition());
+
+      for (var i = 0; i < resized.length; i++) {
+        check(resized[i]).deepEquals(jumped[i]);
+      }
+    });
+
+    testWidgets('leaves a style change to the size of the new style without animateStyle', (
+      tester,
+    ) async {
+      Widget sized(double fontSize) => _scene(
+        CupertinoNumericText(
+          '1',
+          style: TextStyle(fontSize: fontSize),
+          transition: transition,
+        ),
+      );
+      await tester.pumpWidget(sized(20));
+
+      await tester.pumpWidget(sized(40));
+
+      check(tester.getSize(find.byType(CupertinoNumericText))).equals(const Size(40, 40));
+      check(tester.binding.hasScheduledFrame).isFalse();
     });
   });
 

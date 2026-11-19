@@ -35,6 +35,24 @@ Future<void> _eachFrameUntilSettled(
   }
 }
 
+/// Where [style] paints outside the ink of its glyph: the shadow beside it, or the background
+/// above and below it.
+Rect _outside(WidgetTester tester, TextStyle style) {
+  final text = textRect(tester);
+  return style.shadows == null
+      ? Rect.fromLTRB(text.left, text.top, text.right, text.top + 2)
+      : text.shift(const Offset(40, 0));
+}
+
+/// How many pixels of [pixels] are not white.
+int _inked(List<int> pixels) {
+  var inked = 0;
+  for (var i = 0; i < pixels.length; i += 4) {
+    if (pixels[i] < 250 || pixels[i + 1] < 250 || pixels[i + 2] < 250) inked++;
+  }
+  return inked;
+}
+
 Widget _text(String text, {TextStyle style = contextStyle, TextScaler textScaler = .noScaling}) {
   return scene(CupertinoNumericText(text, style: style), textScaler: textScaler);
 }
@@ -171,12 +189,55 @@ void main() {
   });
 
   group('a style that paints around its glyphs', () {
+    const shadow = Shadow(color: Color(0x80FF0000), offset: Offset(2, 2), blurRadius: 3);
     for (final (name, style) in [
+      ('shadows', plainStyle.copyWith(shadows: const [shadow])),
+      (
+        'two shadows',
+        plainStyle.copyWith(
+          shadows: const [
+            shadow,
+            Shadow(color: Color(0x400000FF), offset: Offset(-3, 1)),
+          ],
+        ),
+      ),
       ('a background', plainStyle.copyWith(backgroundColor: const Color(0x8000FF00))),
+      (
+        'an underline',
+        plainStyle.copyWith(
+          decoration: TextDecoration.underline,
+          decorationColor: const Color(0x800000FF),
+        ),
+      ),
+      (
+        'an overline and a line through',
+        plainStyle.copyWith(
+          decoration: TextDecoration.combine([
+            TextDecoration.overline,
+            TextDecoration.lineThrough,
+          ]),
+          decorationThickness: 2,
+        ),
+      ),
+      (
+        'a wavy underline',
+        plainStyle.copyWith(
+          decoration: TextDecoration.underline,
+          decorationStyle: TextDecorationStyle.wavy,
+        ),
+      ),
       (
         'a foreground paint',
         const TextStyle(fontSize: 20)
             .copyWith(foreground: Paint()..color = const Color(0x80000000)),
+      ),
+      (
+        'everything at once',
+        contextStyle.copyWith(
+          shadows: const [shadow],
+          backgroundColor: const Color(0x4000FF00),
+          decoration: TextDecoration.underline,
+        ),
       ),
     ]) {
       testWidgets('with $name starts a change from the picture before it', (tester) async {
@@ -187,6 +248,43 @@ void main() {
         await tester.pump();
 
         check(await capture(tester)).equals(before);
+      });
+
+      testWidgets('with $name ends a change on the picture of the new text', (tester) async {
+        await tester.pumpWidget(_text('1059', style: style));
+        final expected = await capture(tester);
+        await tester.pumpWidget(_text('19', style: style));
+
+        await tester.pumpWidget(_text('1059', style: style));
+        await tester.pumpAndSettle();
+
+        check(await capture(tester)).equals(expected);
+      });
+    }
+
+    for (final (name, style) in [
+      (
+        'a shadow far from it',
+        plainStyle.copyWith(
+          shadows: const [Shadow(color: Color(0xFFFF0000), offset: Offset(40, 0))],
+        ),
+      ),
+      ('a background', plainStyle.copyWith(backgroundColor: const Color(0xFF00FF00))),
+    ]) {
+      testWidgets('with $name keeps all of it while the glyph fades', (tester) async {
+        // Glyphs that only fade, so that what they paint stays where it is.
+        const fade = NumericTextTransition(scale: 1, blur: .none, offset: 0);
+        Widget fading(String text) =>
+            scene(CupertinoNumericText(text, style: style, transition: fade));
+        await tester.pumpWidget(fading('1'));
+        final whole = (await capture(tester)).region(_outside(tester, style));
+
+        await tester.pumpWidget(fading('2'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        final faded = (await capture(tester)).region(_outside(tester, style));
+        check(_inked(faded)).equals(_inked(whole));
       });
     }
   });

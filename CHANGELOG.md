@@ -1,5 +1,7 @@
 ## Upcoming
 
+- chore: add `tool/readme_gifs.sh`, which renders the README GIFs again
+
 ## 0.1.0
 
 - feat: add CupertinoNumericText, a text widget that animates changes the way iOS animates numeric text

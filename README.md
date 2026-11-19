@@ -1,10 +1,22 @@
 # cupertino_numeric_text
 
+[![pub.dev](https://img.shields.io/pub/v/cupertino_numeric_text.svg)](https://pub.dev/packages/cupertino_numeric_text)
+
 A Flutter text widget that animates changes the way iOS animates numeric text (SwiftUI's `.contentTransition(.numericText())`). Characters that change blur, shrink and slide out while their replacements slide in, one after another. Characters that stay slide to their new place.
+
+<img src="doc/counter.gif" width="360" alt="A number counting from 8 to 11 and back, each new digit sliding in">
+
+## Matches iOS
 
 ![iOS on the left, this package on the right](doc/ios_and_flutter.gif)
 
-The left half of that GIF is iOS 26.5, rendered frame by frame from SwiftUI's own renderer. The right half is this package, drawn with the same font.
+The left half is iOS 26.5, rendered frame by frame from SwiftUI's own renderer. The right half is this package, drawn with the same font.
+
+## Installation
+
+```bash
+flutter pub add cupertino_numeric_text
+```
 
 ## Usage
 
@@ -18,6 +30,8 @@ CupertinoNumericText.value(
 ```
 
 Format it however you like. The formatter gets the number:
+
+<img src="doc/price.gif" width="360" alt="A price changing from 12,99 to 1.299,00 euros">
 
 ```dart
 CupertinoNumericText.value(
@@ -34,6 +48,8 @@ CupertinoNumericText('12:05', direction: .down)
 
 The text can change on every frame. A change that comes in while the previous one is still running starts from wherever that one is, the way iOS does it.
 
+<img src="doc/stopwatch.gif" width="360" alt="A stopwatch counting tenths of a second, then resetting to zero">
+
 For a counter or a timer, use tabular figures so that every digit is equally wide and the text keeps its width (SwiftUI's `.monospacedDigit()`):
 
 ```dart
@@ -48,6 +64,8 @@ Like `Text`, the widget takes a `textAlign` for when it is wider than its text, 
 ## Changing the size
 
 By default the widget takes the size of a new text at once. The glyphs still move smoothly, but widgets next to it jump. Turn on `animateSize` to ease the widget's own size on the same spring as the glyphs, so its neighbours move out of the way like they do in a SwiftUI `withAnimation`:
+
+<img src="doc/size.gif" width="360" alt="Two item counts in pills: the top pill jumps to its new width, the bottom one eases">
 
 ```dart
 Row(
@@ -80,6 +98,8 @@ AnimatedDefaultTextStyle(
 
 To match iOS exactly, where a style that changes inside `withAnimation` eases on the same spring as the glyphs that slide, turn on `animateStyle`. Colors then blend in Oklab, like iOS:
 
+<img src="doc/style.gif" width="360" alt="A percentage changing from green +2.41% to red -1.07%, its color blending">
+
 ```dart
 CupertinoNumericText.value(
   price,
@@ -91,6 +111,8 @@ CupertinoNumericText.value(
 ## Tuning
 
 `NumericTextTransition` holds the same parameters as SwiftUI's numeric text transition. Its defaults are the iOS 26 values.
+
+<img src="doc/knobs.gif" width="360" alt="1234 changing to 5678 with the default transition, reversed, without blur and without delay">
 
 | Field | Default | What it does |
 | --- | --- | --- |
@@ -122,8 +144,7 @@ CupertinoNumericText.value(
 
 ## Example
 
-[`example/`](example/) has a counter, a price, a stopwatch, a number that changes color, a number between other widgets and a playground for the transition parameters.
-It runs on iOS, Android and macOS. Run it in release mode to see the animation at full frame rate:
+[`example/`](example/) has a counter, a price, a stopwatch, a number that changes color, a number between other widgets and a playground for the transition parameters. It runs on iOS, Android and macOS. Run it in release mode to see the animation at full frame rate:
 
 ```bash
 cd example && flutter run --release -d macos

@@ -1,5 +1,8 @@
 ## Upcoming
 
+- fix: digits no longer hop a pixel as they settle at the end of a change
+- chore: add `tool/readme_gifs.sh` to render the README GIFs
+
 ## 0.1.0
 
 - feat: add CupertinoNumericText, a text widget that animates changes the way iOS animates numeric text

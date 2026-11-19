@@ -30,7 +30,7 @@ test/
 └── frames_test.dart    # Pixel tests on whole frames
 example/                # Showcase app (iOS, Android, macOS) with widget tests
 doc/                    # README GIFs (not published to pub.dev)
-tool/                   # Release and changelog scripts
+tool/                   # Release, changelog and README GIF scripts
 ```
 
 ## Common commands
@@ -82,4 +82,4 @@ Pull requests run GitHub Actions: format, analyze, package and example tests wit
 
 ## README GIFs
 
-The GIFs in `doc/` are rendered frame by frame from widget tests with Apple's SF font, which cannot be part of this repository. They are made with a separate local tool, outside this repository.
+`./tool/readme_gifs.sh [<showcase>]` renders the GIFs in `doc/` from `tool/readme_gifs/readme_gifs_test.dart`, drawn with the SF font of macOS. It needs macOS, Flutter and ffmpeg. Change a showcase in that test, then rerun the script.

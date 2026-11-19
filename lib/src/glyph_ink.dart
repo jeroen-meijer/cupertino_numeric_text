@@ -4,10 +4,13 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 
-/// The ink bounds of single graphemes: the box around the pixels a grapheme actually covers.
+import 'glyph_context.dart';
+
+/// The ink bounds of graphemes between their neighbours: the box around the pixels a grapheme
+/// actually covers.
 ///
 /// Bounds are measured by drawing graphemes off screen, which completes asynchronously. Until a
-/// grapheme in a style is measured, [boundsOf] returns null.
+/// grapheme in a context and a style is measured, [boundsOf] returns null.
 abstract final class GlyphInk {
   static const _capacity = 1024;
 
@@ -20,34 +23,34 @@ abstract final class GlyphInk {
   static final _bounds = <_InkKey, Rect>{};
   static final _pending = <_InkKey, Future<void>>{};
 
-  /// The ink bounds of [grapheme] drawn in [style], relative to the start of its advance on the
+  /// The ink bounds of [glyph] drawn in [style], relative to the start of its advance on the
   /// alphabetic baseline, or null when it has not been measured yet.
   ///
   /// [style] must carry its final font size.
-  static Rect? boundsOf(String grapheme, TextStyle style) => _bounds[(grapheme, _inkStyle(style))];
+  static Rect? boundsOf(GlyphContext glyph, TextStyle style) => _bounds[(glyph, _inkStyle(style))];
 
-  /// Measures the graphemes of [graphemes] that are not measured yet in [style], completing when
-  /// all of them are.
+  /// Measures the glyphs of [glyphs] that are not measured yet in [style], completing when all of
+  /// them are.
   ///
   /// [style] must carry its final font size.
-  static Future<void> measure(Iterable<String> graphemes, TextStyle style) {
+  static Future<void> measure(Iterable<GlyphContext> glyphs, TextStyle style) {
     final inkStyle = _inkStyle(style);
     final waiting = <Future<void>>{};
-    final missing = <String>{};
-    for (final grapheme in graphemes) {
-      final key = (grapheme, inkStyle);
+    final missing = <GlyphContext>{};
+    for (final glyph in glyphs) {
+      final key = (glyph, inkStyle);
       if (_bounds.containsKey(key)) continue;
       final pending = _pending[key];
       if (pending != null) {
         waiting.add(pending);
       } else {
-        missing.add(grapheme);
+        missing.add(glyph);
       }
     }
     if (missing.isNotEmpty) {
       final batch = _measureBatch(missing.toList(), inkStyle);
-      for (final grapheme in missing) {
-        _pending[(grapheme, inkStyle)] = batch;
+      for (final glyph in missing) {
+        _pending[(glyph, inkStyle)] = batch;
       }
       waiting.add(batch);
     }
@@ -70,21 +73,26 @@ abstract final class GlyphInk {
     );
   }
 
-  static Future<void> _measureBatch(List<String> graphemes, TextStyle style) async {
+  static Future<void> _measureBatch(List<GlyphContext> glyphs, TextStyle style) async {
     final painters = [
-      for (final grapheme in graphemes)
-        TextPainter(
-          text: TextSpan(text: grapheme, style: style),
-          textDirection: TextDirection.ltr,
-        )..layout(),
+      for (final glyph in glyphs)
+        TextPainter(text: glyph.spanIn(style), textDirection: TextDirection.ltr)..layout(),
+    ];
+    final boxes = [
+      for (final (index, painter) in painters.indexed)
+        painter
+                .getBoxesForSelection(glyphs[index].selection)
+                .map((box) => box.toRect())
+                .fold<Rect?>(null, (all, box) => all?.expandToInclude(box) ?? box) ??
+            Rect.zero,
     ];
     final margin = style.fontSize ?? kDefaultFontSize;
     final cell = Size(
-      painters.map((painter) => painter.width).reduce(math.max) + 2 * margin,
+      boxes.map((box) => box.width).reduce(math.max) + 2 * margin,
       painters.map((painter) => painter.height).reduce(math.max) + 2 * margin,
     );
-    final columns = math.sqrt(graphemes.length).ceil();
-    final rows = (graphemes.length / columns).ceil();
+    final columns = math.sqrt(glyphs.length).ceil();
+    final rows = (glyphs.length / columns).ceil();
     final resolution = math.min(_maxResolution, _maxCellExtent / cell.longestSide);
     final cellWidth = (cell.width * resolution).ceil();
     final cellHeight = (cell.height * resolution).ceil();
@@ -93,7 +101,7 @@ abstract final class GlyphInk {
     final canvas = Canvas(recorder)..scale(resolution);
     for (final (index, painter) in painters.indexed) {
       final origin = Offset(
-        (index % columns) * cellWidth / resolution + margin,
+        (index % columns) * cellWidth / resolution + margin - boxes[index].left,
         (index ~/ columns) * cellHeight / resolution + margin,
       );
       painter.paint(canvas, origin);
@@ -105,7 +113,7 @@ abstract final class GlyphInk {
     image.dispose();
 
     for (final (index, painter) in painters.indexed) {
-      final key = (graphemes[index], style);
+      final key = (glyphs[index], style);
       final ink = pixels == null
           ? null
           : _scanCell(
@@ -130,7 +138,7 @@ abstract final class GlyphInk {
       );
       painter.dispose();
     }
-    _pending.removeWhere((key, _) => key.$2 == style && graphemes.contains(key.$1));
+    _pending.removeWhere((key, _) => key.$2 == style && glyphs.contains(key.$1));
   }
 
   static void _remember(_InkKey key, Rect bounds) {
@@ -173,4 +181,4 @@ abstract final class GlyphInk {
   }
 }
 
-typedef _InkKey = (String grapheme, TextStyle style);
+typedef _InkKey = (GlyphContext glyph, TextStyle style);

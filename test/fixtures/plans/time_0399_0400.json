@@ -1,0 +1,68 @@
+{
+ "id": "time_0399_0400",
+ "steps": [
+  "00:03.9",
+  "00:04.0"
+ ],
+ "source": "up",
+ "commits": [
+  0.5
+ ],
+ "values": null,
+ "transitions": [
+  {
+   "from": "00:03.9",
+   "to": "00:04.0",
+   "activeDuration": 0.96,
+   "ops": [
+    {
+     "op": "blend",
+     "count": 4,
+     "from": 0,
+     "to": 0,
+     "animation": 1
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 4,
+     "animation": 2
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 5,
+     "animation": 2,
+     "begin": 0.08
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 6,
+     "animation": 2,
+     "begin": 0.16
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 4,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 5,
+     "animation": 2,
+     "begin": 0.08
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 6,
+     "animation": 2,
+     "begin": 0.16
+    }
+   ]
+  }
+ ]
+}

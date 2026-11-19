@@ -1,62 +1,27 @@
-import 'dart:typed_data';
-
 import 'package:checks/checks.dart';
 import 'package:cupertino_numeric_text/cupertino_numeric_text.dart';
-import 'package:cupertino_numeric_text/src/render_numeric_text.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _style = TextStyle(fontSize: 20, color: Color(0xFF000000));
-
-final GlobalKey _boundary = GlobalKey();
-
-Widget _scene(Widget text, {bool disableAnimations = false}) {
-  return MediaQuery(
-    data: MediaQueryData(disableAnimations: disableAnimations),
-    child: Directionality(
-      textDirection: .ltr,
-      child: RepaintBoundary(
-        key: _boundary,
-        child: ColoredBox(
-          color: const Color(0xFFFFFFFF),
-          child: Center(child: text),
-        ),
-      ),
-    ),
-  );
-}
-
-Future<Uint8List> _capture(WidgetTester tester) async {
-  final boundary = _boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-  return (await tester.runAsync(() async {
-    final image = await boundary.toImage();
-    final bytes = await image.toByteData();
-    image.dispose();
-    return bytes!.buffer.asUint8List();
-  }))!;
-}
-
-RenderNumericText _render(WidgetTester tester) =>
-    tester.renderObject(find.byType(CupertinoNumericText));
+import 'scene.dart';
 
 void main() {
   testWidgets('sizes itself to its text', (tester) async {
-    await tester.pumpWidget(_scene(const CupertinoNumericText('123', style: _style)));
+    await tester.pumpWidget(scene(const CupertinoNumericText('123', style: plainStyle)));
 
     check(tester.getSize(find.byType(CupertinoNumericText))).equals(const Size(60, 20));
   });
 
   testWidgets('takes the size of a new text at once', (tester) async {
-    await tester.pumpWidget(_scene(const CupertinoNumericText('9', style: _style)));
-    await tester.pumpWidget(_scene(const CupertinoNumericText('10', style: _style)));
+    await tester.pumpWidget(scene(const CupertinoNumericText('9', style: plainStyle)));
+    await tester.pumpWidget(scene(const CupertinoNumericText('10', style: plainStyle)));
 
     check(tester.getSize(find.byType(CupertinoNumericText))).equals(const Size(40, 20));
   });
 
   testWidgets('exposes its text to accessibility', (tester) async {
     final semantics = tester.ensureSemantics();
-    await tester.pumpWidget(_scene(CupertinoNumericText.value(42, style: _style)));
+    await tester.pumpWidget(scene(CupertinoNumericText.value(42, style: plainStyle)));
 
     check(tester.getSemantics(find.byType(CupertinoNumericText)).label).equals('42');
     semantics.dispose();
@@ -65,7 +30,7 @@ void main() {
   testWidgets('reads its semantics label instead of its text', (tester) async {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
-      _scene(const CupertinoNumericText('€ 12', semanticsLabel: '12 euros', style: _style)),
+      scene(const CupertinoNumericText('€ 12', semanticsLabel: '12 euros', style: plainStyle)),
     );
 
     check(tester.getSemantics(find.byType(CupertinoNumericText)).label).equals('12 euros');
@@ -75,10 +40,10 @@ void main() {
   testWidgets('takes taps on its text', (tester) async {
     var taps = 0;
     await tester.pumpWidget(
-      _scene(
+      scene(
         GestureDetector(
           onTap: () => taps++,
-          child: const CupertinoNumericText('1', style: _style),
+          child: const CupertinoNumericText('1', style: plainStyle),
         ),
       ),
     );
@@ -89,12 +54,12 @@ void main() {
   });
 
   testWidgets('places its text by textAlign in a wider box', (tester) async {
-    Widget aligned(TextAlign? align, {TextDirection direction = .ltr}) => _scene(
+    Widget aligned(TextAlign? align, {TextDirection direction = .ltr}) => scene(
       Directionality(
         textDirection: direction,
         child: SizedBox(
           width: 100,
-          child: CupertinoNumericText('123', textAlign: align, style: _style),
+          child: CupertinoNumericText('123', textAlign: align, style: plainStyle),
         ),
       ),
     );
@@ -107,40 +72,40 @@ void main() {
       (TextAlign.left, TextDirection.rtl, 0.0),
     ]) {
       await tester.pumpWidget(aligned(align, direction: direction));
-      expect(_render(tester), paints..paragraph(offset: Offset(left, 0)));
+      expect(renderOf(tester), paints..paragraph(offset: Offset(left, 0)));
     }
   });
 
   testWidgets('formats a value', (tester) async {
     await tester.pumpWidget(
-      _scene(CupertinoNumericText.value(5, format: (value) => '$value items', style: _style)),
+      scene(CupertinoNumericText.value(5, format: (value) => '$value items', style: plainStyle)),
     );
 
-    check(_render(tester).text).equals('5 items');
+    check(renderOf(tester).text).equals('5 items');
   });
 
   group('direction', () {
     testWidgets('follows a growing value up', (tester) async {
-      await tester.pumpWidget(_scene(CupertinoNumericText.value(1, style: _style)));
-      await tester.pumpWidget(_scene(CupertinoNumericText.value(2, style: _style)));
+      await tester.pumpWidget(scene(CupertinoNumericText.value(1, style: plainStyle)));
+      await tester.pumpWidget(scene(CupertinoNumericText.value(2, style: plainStyle)));
 
-      check(_render(tester).direction).equals(NumericTextDirection.up);
+      check(renderOf(tester).direction).equals(NumericTextDirection.up);
     });
 
     testWidgets('follows a shrinking value down', (tester) async {
-      await tester.pumpWidget(_scene(CupertinoNumericText.value(2, style: _style)));
-      await tester.pumpWidget(_scene(CupertinoNumericText.value(1, style: _style)));
+      await tester.pumpWidget(scene(CupertinoNumericText.value(2, style: plainStyle)));
+      await tester.pumpWidget(scene(CupertinoNumericText.value(1, style: plainStyle)));
 
-      check(_render(tester).direction).equals(NumericTextDirection.down);
+      check(renderOf(tester).direction).equals(NumericTextDirection.down);
     });
 
     testWidgets('is the given direction for text', (tester) async {
-      await tester.pumpWidget(_scene(const CupertinoNumericText('b', style: _style)));
+      await tester.pumpWidget(scene(const CupertinoNumericText('b', style: plainStyle)));
       await tester.pumpWidget(
-        _scene(const CupertinoNumericText('a', direction: .down, style: _style)),
+        scene(const CupertinoNumericText('a', direction: .down, style: plainStyle)),
       );
 
-      check(_render(tester).direction).equals(NumericTextDirection.down);
+      check(renderOf(tester).direction).equals(NumericTextDirection.down);
     });
   });
 
@@ -149,34 +114,34 @@ void main() {
       testWidgets('from $from to $to starts from the picture before it, though the text moves', (
         tester,
       ) async {
-        await tester.pumpWidget(_scene(CupertinoNumericText(from, style: _style)));
-        final before = await _capture(tester);
+        await tester.pumpWidget(scene(CupertinoNumericText(from, style: plainStyle)));
+        final before = await capture(tester);
 
-        await tester.pumpWidget(_scene(CupertinoNumericText(to, style: _style)));
+        await tester.pumpWidget(scene(CupertinoNumericText(to, style: plainStyle)));
         await tester.pump();
 
-        check(await _capture(tester)).deepEquals(before);
+        check(await capture(tester)).equals(before);
         await tester.pump(const Duration(milliseconds: 100));
-        check(await _capture(tester)).not((it) => it.deepEquals(before));
+        check(await capture(tester)).not((it) => it.equals(before));
       });
     }
 
     testWidgets('ends on the picture of the new text', (tester) async {
-      await tester.pumpWidget(_scene(const CupertinoNumericText('1059', style: _style)));
-      final expected = await _capture(tester);
-      await tester.pumpWidget(_scene(const CupertinoNumericText('19', style: _style)));
+      await tester.pumpWidget(scene(const CupertinoNumericText('1059', style: plainStyle)));
+      final expected = await capture(tester);
+      await tester.pumpWidget(scene(const CupertinoNumericText('19', style: plainStyle)));
 
-      await tester.pumpWidget(_scene(const CupertinoNumericText('1059', style: _style)));
+      await tester.pumpWidget(scene(const CupertinoNumericText('1059', style: plainStyle)));
       await tester.pumpAndSettle();
 
-      check(await _capture(tester)).deepEquals(expected);
+      check(await capture(tester)).equals(expected);
     });
 
     testWidgets('settles within the duration of one glyph after the last glyph starts', (
       tester,
     ) async {
-      await tester.pumpWidget(_scene(const CupertinoNumericText('1234', style: _style)));
-      await tester.pumpWidget(_scene(const CupertinoNumericText('5678', style: _style)));
+      await tester.pumpWidget(scene(const CupertinoNumericText('1234', style: plainStyle)));
+      await tester.pumpWidget(scene(const CupertinoNumericText('5678', style: plainStyle)));
       await tester.pump();
 
       await tester.pump(const Duration(milliseconds: 950));
@@ -188,25 +153,25 @@ void main() {
     testWidgets('during another change keeps both running and ends on the last text', (
       tester,
     ) async {
-      await tester.pumpWidget(_scene(const CupertinoNumericText('1059', style: _style)));
-      final expected = await _capture(tester);
-      await tester.pumpWidget(_scene(const CupertinoNumericText('99', style: _style)));
+      await tester.pumpWidget(scene(const CupertinoNumericText('1059', style: plainStyle)));
+      final expected = await capture(tester);
+      await tester.pumpWidget(scene(const CupertinoNumericText('99', style: plainStyle)));
 
       for (final text in ['100', '101', '1059']) {
-        await tester.pumpWidget(_scene(CupertinoNumericText(text, style: _style)));
+        await tester.pumpWidget(scene(CupertinoNumericText(text, style: plainStyle)));
         await tester.pump(const Duration(milliseconds: 100));
       }
       await tester.pumpAndSettle();
 
-      check(await _capture(tester)).deepEquals(expected);
+      check(await capture(tester)).equals(expected);
     });
 
     testWidgets('animates also when the platform asks to reduce motion, like iOS', (tester) async {
       await tester.pumpWidget(
-        _scene(const CupertinoNumericText('1', style: _style), disableAnimations: true),
+        scene(const CupertinoNumericText('1', style: plainStyle), disableAnimations: true),
       );
       await tester.pumpWidget(
-        _scene(const CupertinoNumericText('2', style: _style), disableAnimations: true),
+        scene(const CupertinoNumericText('2', style: plainStyle), disableAnimations: true),
       );
 
       check(tester.binding.hasScheduledFrame).isTrue();
@@ -217,53 +182,53 @@ void main() {
     const red = TextStyle(fontSize: 20, color: Color(0xFFFF3B30));
 
     testWidgets('applies at once', (tester) async {
-      await tester.pumpWidget(_scene(const CupertinoNumericText('1234', style: red)));
-      final expected = await _capture(tester);
-      await tester.pumpWidget(_scene(const CupertinoNumericText('1234', style: _style)));
+      await tester.pumpWidget(scene(const CupertinoNumericText('1234', style: red)));
+      final expected = await capture(tester);
+      await tester.pumpWidget(scene(const CupertinoNumericText('1234', style: plainStyle)));
 
-      await tester.pumpWidget(_scene(const CupertinoNumericText('1234', style: red)));
+      await tester.pumpWidget(scene(const CupertinoNumericText('1234', style: red)));
 
       check(tester.binding.hasScheduledFrame).isFalse();
-      check(await _capture(tester)).deepEquals(expected);
+      check(await capture(tester)).equals(expected);
     });
 
     testWidgets('keeps a running change going and ends on the new style', (tester) async {
-      await tester.pumpWidget(_scene(const CupertinoNumericText('5678', style: red)));
-      final expected = await _capture(tester);
-      await tester.pumpWidget(_scene(const CupertinoNumericText('1234', style: _style)));
-      await tester.pumpWidget(_scene(const CupertinoNumericText('5678', style: _style)));
+      await tester.pumpWidget(scene(const CupertinoNumericText('5678', style: red)));
+      final expected = await capture(tester);
+      await tester.pumpWidget(scene(const CupertinoNumericText('1234', style: plainStyle)));
+      await tester.pumpWidget(scene(const CupertinoNumericText('5678', style: plainStyle)));
       await tester.pump(const Duration(milliseconds: 100));
 
-      await tester.pumpWidget(_scene(const CupertinoNumericText('5678', style: red)));
+      await tester.pumpWidget(scene(const CupertinoNumericText('5678', style: red)));
       await tester.pump(const Duration(milliseconds: 100));
 
       check(tester.binding.hasScheduledFrame).isTrue();
-      check(await _capture(tester)).not((it) => it.deepEquals(expected));
+      check(await capture(tester)).not((it) => it.equals(expected));
       await tester.pumpAndSettle();
-      check(await _capture(tester)).deepEquals(expected);
+      check(await capture(tester)).equals(expected);
     });
 
     testWidgets('blends in from the old style with animateStyle', (tester) async {
       const transition = NumericTextTransition(animateStyle: true);
-      await tester.pumpWidget(_scene(const CupertinoNumericText('1234', style: red)));
-      final expected = await _capture(tester);
+      await tester.pumpWidget(scene(const CupertinoNumericText('1234', style: red)));
+      final expected = await capture(tester);
       await tester.pumpWidget(
-        _scene(const CupertinoNumericText('1234', style: _style, transition: transition)),
+        scene(const CupertinoNumericText('1234', style: plainStyle, transition: transition)),
       );
       await tester.pumpAndSettle();
-      final before = await _capture(tester);
+      final before = await capture(tester);
 
       await tester.pumpWidget(
-        _scene(const CupertinoNumericText('1234', style: red, transition: transition)),
+        scene(const CupertinoNumericText('1234', style: red, transition: transition)),
       );
       await tester.pump();
-      check(await _capture(tester)).deepEquals(before);
+      check(await capture(tester)).equals(before);
       await tester.pump(const Duration(milliseconds: 100));
-      check(await _capture(tester))
-        ..not((it) => it.deepEquals(before))
-        ..not((it) => it.deepEquals(expected));
+      check(await capture(tester))
+        ..not((it) => it.equals(before))
+        ..not((it) => it.equals(expected));
       await tester.pumpAndSettle();
-      check(await _capture(tester)).deepEquals(expected);
+      check(await capture(tester)).equals(expected);
     });
   });
 
@@ -271,11 +236,11 @@ void main() {
     const transition = NumericTextTransition(animateSize: true);
     final neighbour = GlobalKey();
 
-    Widget row(String text, {NumericTextTransition transition = transition}) => _scene(
+    Widget row(String text, {NumericTextTransition transition = transition}) => scene(
       Row(
         mainAxisSize: .min,
         children: [
-          CupertinoNumericText(text, style: _style, textAlign: .center, transition: transition),
+          CupertinoNumericText(text, style: plainStyle, textAlign: .center, transition: transition),
           SizedBox(key: neighbour, width: 10, height: 10),
         ],
       ),
@@ -314,17 +279,17 @@ void main() {
     });
 
     testWidgets('draws the same glyphs as a box that resizes at once', (tester) async {
-      Future<List<Uint8List>> frames(NumericTextTransition transition) async {
-        Widget text(String text) => _scene(
-          CupertinoNumericText(text, style: _style, textAlign: .center, transition: transition),
+      Future<List<Frame>> frames(NumericTextTransition transition) async {
+        Widget text(String text) => scene(
+          CupertinoNumericText(text, style: plainStyle, textAlign: .center, transition: transition),
         );
         await tester.pumpWidget(const SizedBox());
         await tester.pumpWidget(text('99'));
         await tester.pumpWidget(text('100'));
-        final frames = <Uint8List>[];
+        final frames = <Frame>[];
         for (var i = 0; i < 6; i++) {
           await tester.pump(const Duration(milliseconds: 50));
-          frames.add(await _capture(tester));
+          frames.add(await capture(tester));
         }
         await tester.pumpAndSettle();
         return frames;
@@ -334,14 +299,14 @@ void main() {
       final jumped = await frames(const NumericTextTransition());
 
       for (var i = 0; i < resized.length; i++) {
-        check(resized[i]).deepEquals(jumped[i]);
+        check(resized[i]).equals(jumped[i]);
       }
     });
 
     testWidgets('leaves a style change to the size of the new style without animateStyle', (
       tester,
     ) async {
-      Widget sized(double fontSize) => _scene(
+      Widget sized(double fontSize) => scene(
         CupertinoNumericText(
           '1',
           style: TextStyle(fontSize: fontSize),

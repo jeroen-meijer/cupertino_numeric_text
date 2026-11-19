@@ -1,0 +1,89 @@
+{
+ "id": "text_abcde_xbydz",
+ "steps": [
+  "abcde",
+  "xbydz"
+ ],
+ "source": "plain",
+ "commits": [
+  0.5
+ ],
+ "values": null,
+ "transitions": [
+  {
+   "from": "abcde",
+   "to": "xbydz",
+   "activeDuration": 0.96,
+   "ops": [
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 0,
+     "animation": 2
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 1,
+     "animation": 2,
+     "begin": 0.04
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 2,
+     "animation": 2,
+     "begin": 0.08
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 3,
+     "animation": 2,
+     "begin": 0.12
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 4,
+     "animation": 2,
+     "begin": 0.16
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 1,
+     "animation": 2,
+     "begin": 0.04
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 2,
+     "animation": 2,
+     "begin": 0.08
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 3,
+     "animation": 2,
+     "begin": 0.12
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 4,
+     "animation": 2,
+     "begin": 0.16
+    }
+   ]
+  }
+ ]
+}

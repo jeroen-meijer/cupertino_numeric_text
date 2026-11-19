@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
+import 'glyph_context.dart';
 import 'glyph_effect.dart';
 import 'glyph_ink.dart';
 import 'numeric_text_direction.dart';
@@ -190,9 +191,10 @@ class RenderNumericText extends RenderBox {
     }
     for (final cue in plan.departures) {
       final glyph = _glyphs[cue.index];
-      glyph.effects.add(GlyphDeparture(start: _time + cue.delay, direction: direction));
+      final departure = GlyphDeparture(start: _time + cue.delay, direction: direction);
+      glyph.effects.add(departure);
       _unplacedGlyphs.remove(glyph);
-      _departing.add((glyph: glyph, origin: position + glyph.origin));
+      _departing.add((glyph: glyph, origin: position + glyph.origin, departure: departure));
     }
     for (final cue in plan.arrivals) {
       next[cue.index] = _Glyph(graphemes[cue.index])
@@ -247,8 +249,7 @@ class RenderNumericText extends RenderBox {
   void _tick(Duration elapsed) {
     _time = elapsed;
     _departing.removeWhere((departing) {
-      departing.glyph.prune(elapsed, _transition);
-      final gone = departing.glyph.effects.isEmpty;
+      final gone = departing.departure.isSettledAt(elapsed, _transition);
       if (gone) departing.glyph.dispose();
       return gone;
     });
@@ -265,18 +266,16 @@ class RenderNumericText extends RenderBox {
     markNeedsPaint();
   }
 
-  /// Measures the ink of the current glyphs and of all digits, so that changes find them ready.
-  void _prefetchInk() => _measureInk({..._text.characters, ..._digits}, _glyphStyle);
+  /// Measures the ink of the current glyphs, so that they find it ready when they animate.
+  void _prefetchInk() => _measureInk(glyphContextsOf(_text.characters.toList()), _glyphStyle);
 
-  void _measureInk(Iterable<String> graphemes, TextStyle style) {
+  void _measureInk(Iterable<GlyphContext> glyphs, TextStyle style) {
     unawaited(
-      GlyphInk.measure(graphemes, style).then((_) {
+      GlyphInk.measure(glyphs, style).then((_) {
         if (attached && _ticker.isActive) markNeedsPaint();
       }),
     );
   }
-
-  static const _digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
   @override
   void attach(PipelineOwner owner) {
@@ -368,13 +367,14 @@ class RenderNumericText extends RenderBox {
     _textOffset = _textOffsetIn(size, shown);
     final baseline = _textPainter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
     final glyphStyle = _glyphStyle;
+    final contexts = glyphContextsOf([for (final glyph in _glyphs) glyph.grapheme]);
     var offset = 0;
-    for (final glyph in _glyphs) {
+    for (final (index, glyph) in _glyphs.indexed) {
       final end = offset + glyph.grapheme.length;
       final boxes = _textPainter.getBoxesForSelection(
         TextSelection(baseOffset: offset, extentOffset: end),
       );
-      glyph.layout(glyphStyle, _textPainter.textDirection!);
+      glyph.layout(contexts[index], glyphStyle, _textPainter.textDirection!);
       final left = boxes.isEmpty
           ? glyph.origin.dx
           : boxes.map((box) => box.left).reduce((a, b) => a < b ? a : b);
@@ -415,7 +415,7 @@ class RenderNumericText extends RenderBox {
       glyph.shifts.add(_Shift(move.from - (position + glyph.origin), move.start, _transition));
     }
     _unplacedGlyphs.clear();
-    for (final (:glyph, :origin) in _departing) {
+    for (final (:glyph, :origin, departure: _) in _departing) {
       _paintGlyph(context.canvas, glyph, offset + origin - position);
     }
     for (final glyph in _glyphs) {
@@ -426,7 +426,7 @@ class RenderNumericText extends RenderBox {
   void _paintGlyph(Canvas canvas, _Glyph glyph, Offset origin) {
     final shifted = glyph.shifts.fold(origin, (origin, shift) => origin + shift.offsetAt(_time));
     if (glyph.effects.isNotEmpty && !glyph.isInkMeasured) {
-      _measureInk([glyph.grapheme], glyph.style);
+      _measureInk([glyph.context], glyph.style);
     }
     final ink = glyph.ink;
     final center = ink.center;
@@ -476,15 +476,22 @@ class RenderNumericText extends RenderBox {
   }
 }
 
-/// One grapheme, drawn on its own so that it can animate on its own.
+/// One grapheme, drawn on its own so that it can animate on its own, in the shape it has between
+/// its neighbours.
 class _Glyph {
   new(this.grapheme);
 
   final String grapheme;
 
+  /// The grapheme with its neighbours, as of the last layout.
+  GlyphContext get context => _context ?? (before: '', grapheme: grapheme, after: '');
+  GlyphContext? _context;
+
   final _painter = TextPainter();
   TextStyle? _painterStyle;
-  double _painterBaseline = 0;
+
+  /// The box of the grapheme in [_painter], whose text also holds its hidden neighbours.
+  Rect _painterBox = Rect.zero;
 
   /// Where the glyph's advance starts on the alphabetic baseline, in the box, as of the last
   /// layout.
@@ -497,11 +504,11 @@ class _Glyph {
   bool get hasLayout => _style != null;
 
   /// The ink bounds relative to the origin, or the glyph's whole box until they are measured.
-  Rect get ink => _measuredInk ?? Offset(0, -_painterBaseline) & _painter.size;
+  Rect get ink => _measuredInk ?? _painterBox.shift(-_painterOrigin);
 
   bool get isInkMeasured => _measuredInk != null;
 
-  Rect? get _measuredInk => _inkBounds ??= GlyphInk.boundsOf(grapheme, style);
+  Rect? get _measuredInk => _inkBounds ??= GlyphInk.boundsOf(context, style);
   Rect? _inkBounds;
 
   /// Running arrivals and departures, the earliest first.
@@ -534,31 +541,44 @@ class _Glyph {
     final size = style.fontSize ?? kDefaultFontSize;
     _layoutPainter(shown.copyWith(fontSize: size));
     canvas.scale((shown.fontSize ?? kDefaultFontSize) / size);
-    _painter.paint(canvas, Offset(0, -_painterBaseline));
+    _painter.paint(canvas, -_painterOrigin);
   }
 
-  void layout(TextStyle style, TextDirection textDirection) {
-    if (style != _style) _inkBounds = null;
+  void layout(GlyphContext context, TextStyle style, TextDirection textDirection) {
+    if (style != _style || context != _context) _inkBounds = null;
+    _context = context;
     _style = style;
     _painter.textDirection = textDirection;
     _layoutPainter(style, force: true);
   }
 
+  /// Where the glyph's advance starts on the alphabetic baseline in [_painter].
+  Offset get _painterOrigin => Offset(
+    _painterBox.left,
+    _painter.computeDistanceToActualBaseline(TextBaseline.alphabetic),
+  );
+
   void _layoutPainter(TextStyle style, {bool force = false}) {
     if (!force && style == _painterStyle) return;
     _painterStyle = style;
     _painter
-      ..text = TextSpan(text: grapheme, style: style)
+      ..text = context.spanIn(style)
       ..layout();
-    _painterBaseline = _painter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+    _painterBox =
+        _painter
+            .getBoxesForSelection(context.selection)
+            .map((box) => box.toRect())
+            .fold<Rect?>(null, (all, box) => all?.expandToInclude(box) ?? box) ??
+        Offset.zero & _painter.size;
   }
 
   void dispose() => _painter.dispose();
 }
 
 /// A glyph of an earlier text, drawn from a fixed `origin` in the space of the closest ancestor
-/// layer until its departure, always its latest effect, ends.
-typedef _DepartingGlyph = ({_Glyph glyph, Offset origin});
+/// layer until its `departure` ends. Effects it still had from before, such as an arrival that
+/// started late, end with it.
+typedef _DepartingGlyph = ({_Glyph glyph, Offset origin, GlyphDeparture departure});
 
 /// A layout change of a glyph that stays, springing on the transition's layout spring from all of
 /// the change left to do at [start] to none.

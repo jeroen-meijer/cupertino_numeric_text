@@ -1,0 +1,47 @@
+{
+ "id": "text_ab_ba",
+ "steps": [
+  "ab",
+  "ba"
+ ],
+ "source": "plain",
+ "commits": [
+  0.5
+ ],
+ "values": null,
+ "transitions": [
+  {
+   "from": "ab",
+   "to": "ba",
+   "activeDuration": 0.919216,
+   "ops": [
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 0,
+     "animation": 2
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 1,
+     "animation": 2,
+     "begin": 0.119216
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 0,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 1,
+     "animation": 2,
+     "begin": 0.119216
+    }
+   ]
+  }
+ ]
+}

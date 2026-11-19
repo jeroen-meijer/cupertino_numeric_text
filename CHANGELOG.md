@@ -1,6 +1,6 @@
 ## Upcoming
 
-- chore: add `tool/readme_gifs.sh`, which renders the README GIFs again
+- chore: add `tool/readme_gifs.sh` to render the README GIFs
 
 ## 0.1.0
 

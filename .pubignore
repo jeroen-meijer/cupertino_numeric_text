@@ -1,0 +1,15 @@
+# Pub reads this file instead of .gitignore, so it repeats those rules.
+.DS_Store
+.idea/
+*.iml
+.dart_tool/
+/build/
+/coverage/
+/pubspec.lock
+**/doc/api/
+
+# Not needed to use the package. README images load from the repository.
+/.github/
+/tool/
+/doc/
+CLAUDE.md

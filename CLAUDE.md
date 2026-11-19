@@ -1,0 +1,85 @@
+# cupertino_numeric_text
+
+A Flutter package with one widget, `CupertinoNumericText`, that animates text changes the way SwiftUI's `.contentTransition(.numericText())` does on iOS 26.
+
+## Tech stack
+
+- Flutter 3.47.8, Dart 3.13 (primary constructors, dot shorthands). `.fvmrc` pins the version.
+- No runtime dependencies besides Flutter.
+- `checks` for assertions in tests, `very_good_analysis` for lints.
+
+## Key directories
+
+```
+lib/
+├── cupertino_numeric_text.dart   # Public exports
+└── src/
+    ├── cupertino_numeric_text.dart     # The widget
+    ├── render_numeric_text.dart        # RenderBox: layout, glyph motion, painting
+    ├── transition_plan.dart            # Which glyphs stay, depart and arrive, and when
+    ├── glyph_effect.dart               # Blur, scale, offset and opacity of one glyph over time
+    ├── glyph_ink.dart                  # Measured ink bounds of glyphs, cached
+    ├── glyph_context.dart              # A glyph with its neighbours, for contextual shapes
+    ├── text_layer.dart                 # Background, shadows, glyphs, decorations
+    ├── style_mix.dart                  # Style blending for animateStyle
+    ├── numeric_text_transition.dart    # Public knobs
+    └── numeric_text_direction.dart
+test/
+├── fixtures/plans/     # Glyph plans recorded from iOS, one per scenario
+├── fixtures/fonts/     # context_test.ttf: boxes, with a colon that rises between digits
+└── frames_test.dart    # Pixel tests on whole frames
+example/                # Showcase app (iOS, Android, macOS) with widget tests
+doc/                    # README GIFs (not published to pub.dev)
+tool/                   # Release and changelog scripts
+```
+
+## Common commands
+
+```bash
+flutter pub get
+flutter test
+cd example && flutter test
+dart format .
+flutter analyze --fatal-infos --fatal-warnings . example
+dart pub global run pana . --exit-code-threshold 0
+```
+
+Pull requests run GitHub Actions: format, analyze, package and example tests with coverage (Codecov), pana at full score, semantic PR titles and the changelog check. See `.github/workflows/`.
+
+## Code standards
+
+- Comments describe contracts and constraints, not how the body works or how it got there.
+- Tests assert behaviour on whole frames where possible (`test/scene.dart` has `capture` and `Frame`).
+- Keep pana at 160/160.
+
+## Git conventions
+
+- Branches: `feat/<description>`, `fix/<description>`, `chore/<description>`.
+- Commits and PR titles: conventional commits, `<type>(optional scope): <imperative summary>`. Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `ci`, `chore`, `revert`, and `release` for release PR titles only.
+- `main` only takes squash-merged PRs.
+
+## Changelog workflow
+
+`CHANGELOG.md` → `## Upcoming` is the draft for the next release.
+
+- Write for someone who installs the next version. Conventional prefixes are fine; the rest of the line reads as a product note.
+- Lead with what the developer can do or notice, not how it was built. No internal names unless the API exposes them.
+- One distinct capability per bullet. Fix lines name the symptom the developer sees.
+- Every PR updates `## Upcoming` (`tool/check_changelog_pr.sh` enforces it). CI, tooling and docs changes get a short honest bullet (`docs` / `chore` / `ci`).
+- Unshipped work: edit or merge existing Upcoming bullets. Do not add `fix(X)` under a `feat(X)` that never shipped.
+- Blank line after each `##` heading and between sections; no blank lines between bullets.
+- Release headings are `## <version>` without a date (see `tool/rewrite_changelog_for_release.sh`).
+
+## Release workflow
+
+1. Keep `## Upcoming` as a short draft for the next release.
+2. Run `./tool/prepare_release.sh X.Y.Z`. It opens `chore/release-X.Y.Z` with the `release` label, the changelog section and the `pubspec.yaml` version.
+3. Squash-merge the PR after CI passes.
+4. `Publish Release` publishes to pub.dev with the `PUB_CREDENTIALS` secret, creates the GitHub release and tags the merge commit `X.Y.Z`.
+5. If publishing fails after the merge, rerun the failed jobs of that workflow run.
+
+0.1.0 is already cut in `CHANGELOG.md` and `pubspec.yaml` but not on pub.dev yet. To publish it, open a PR from a branch named `chore/release-0.1.0` with the `release` label (with any last changes, such as README badges) and squash-merge it.
+
+## README GIFs
+
+The GIFs in `doc/` are rendered frame by frame from widget tests with Apple's SF font, which cannot be part of this repository. They are made with a separate local tool, outside this repository.

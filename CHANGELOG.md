@@ -1,5 +1,7 @@
 ## Upcoming
 
+## 0.1.0
+
 - feat: add CupertinoNumericText, a text widget that animates changes the way iOS animates numeric text
 - feat: change the text style while a change runs, and blend it like iOS with `animateStyle`
 - feat: ease the widget's size with `animateSize`, so widgets next to the number move out of the way like on iOS

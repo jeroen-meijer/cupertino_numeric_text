@@ -1,0 +1,183 @@
+name: Publish Release
+
+# Runs when a release PR (label: release) is merged to main, and creates the version tag itself.
+# pub.dev's GitHub OIDC publishing rejects pull_request events, so publishing uses the
+# PUB_CREDENTIALS secret.
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+concurrency:
+  group: publish-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  verify-release:
+    name: Verify release
+    runs-on: ubuntu-latest
+    if: >-
+      github.event.pull_request.merged == true &&
+      contains(github.event.pull_request.labels.*.name, 'release')
+    outputs:
+      tag: ${{ steps.verify.outputs.tag }}
+      version: ${{ steps.verify.outputs.version }}
+      sha: ${{ steps.verify.outputs.sha }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run release sanity checks
+        id: verify
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_EVENT: ${{ github.event_name }}
+          RELEASE_MERGED: ${{ github.event.pull_request.merged }}
+          RELEASE_PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          RELEASE_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          RELEASE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: ./tool/verify_release_publish.sh
+
+  publish:
+    name: Publish to pub.dev
+    needs: verify-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify-release.outputs.sha }}
+
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.8
+          channel: stable
+          cache: true
+
+      - name: Install pub.dev credentials
+        env:
+          PUB_CREDENTIALS: ${{ secrets.PUB_CREDENTIALS }}
+        run: |
+          if [ -z "$PUB_CREDENTIALS" ]; then
+            echo "PUB_CREDENTIALS secret is not configured" >&2
+            exit 1
+          fi
+
+          mkdir -p "$HOME/.config/dart"
+          printf '%s' "$PUB_CREDENTIALS" > "$HOME/.config/dart/pub-credentials.json"
+          chmod 600 "$HOME/.config/dart/pub-credentials.json"
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Verify package is ready for publishing
+        run: flutter pub publish --dry-run
+
+      - name: Check whether version already exists on pub.dev
+        id: pubdev
+        env:
+          PACKAGE_NAME: cupertino_numeric_text
+          VERSION: ${{ needs.verify-release.outputs.version }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.error
+          import urllib.request
+
+          package_name = os.environ["PACKAGE_NAME"]
+          version = os.environ["VERSION"]
+          url = f"https://pub.dev/api/packages/{package_name}"
+
+          try:
+              with urllib.request.urlopen(url) as response:
+                  payload = json.load(response)
+          except urllib.error.HTTPError as exc:
+              if exc.code == 404:
+                  already_published = False
+              else:
+                  raise
+          else:
+              already_published = any(
+                  entry.get("version") == version
+                  for entry in payload.get("versions", [])
+              )
+
+          output_path = os.environ["GITHUB_OUTPUT"]
+          with open(output_path, "a", encoding="utf-8") as handle:
+              handle.write(
+                  f"already_published={'true' if already_published else 'false'}\n"
+              )
+          PY
+
+      - name: Publish to pub.dev
+        if: steps.pubdev.outputs.already_published != 'true'
+        run: flutter pub publish --force
+
+      - name: Skip publish because version already exists
+        if: steps.pubdev.outputs.already_published == 'true'
+        env:
+          VERSION: ${{ needs.verify-release.outputs.version }}
+        run: echo "Version ${VERSION} is already on pub.dev; skipping publish."
+
+  release:
+    name: Create GitHub release
+    needs: [verify-release, publish]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify-release.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Create release and upload notes
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="${{ needs.verify-release.outputs.version }}"
+          SHA="${{ needs.verify-release.outputs.sha }}"
+          gh release create "$VERSION" \
+            --target "$SHA" \
+            --title "$VERSION" \
+            --generate-notes
+
+  tag-release:
+    name: Tag release commit
+    needs: [verify-release, publish, release]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Create and push version tag
+        run: |
+          VERSION="${{ needs.verify-release.outputs.version }}"
+          SHA="${{ needs.verify-release.outputs.sha }}"
+          short_sha() { printf '%.7s' "$1"; }
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+
+          REMOTE_SHA="$(git ls-remote --tags origin "refs/tags/${VERSION}" | awk '{print $1}' | head -1 || true)"
+          if [ -n "$REMOTE_SHA" ]; then
+            if [ "$REMOTE_SHA" != "$SHA" ]; then
+              echo "error: tag $VERSION on origin points to $(short_sha "$REMOTE_SHA"), expected $(short_sha "$SHA")"
+              exit 1
+            fi
+            echo "Tag $VERSION already on origin at $(short_sha "$SHA")"
+            exit 0
+          fi
+
+          git tag "$VERSION" "$SHA"
+          git push origin "refs/tags/${VERSION}"

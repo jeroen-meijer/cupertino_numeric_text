@@ -1,6 +1,7 @@
 import 'package:checks/checks.dart';
 import 'package:cupertino_numeric_text/cupertino_numeric_text.dart';
 import 'package:cupertino_numeric_text/src/glyph_effect.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -39,9 +40,22 @@ void main() {
   test('an effect settles after the base duration', () {
     final arrival = GlyphArrival(start: const Duration(milliseconds: 100), direction: .up);
 
-    check(arrival.isSettledAt(const Duration(milliseconds: 899))).isFalse();
-    check(arrival.isSettledAt(const Duration(milliseconds: 900))).isTrue();
+    check(arrival.isSettledAt(const Duration(milliseconds: 899), transition)).isFalse();
+    check(arrival.isSettledAt(const Duration(milliseconds: 900), transition)).isTrue();
     check(arrivalAt(800)).equals((opacity: 1, scale: 1, sigma: 0, dy: 0));
+  });
+
+  test('a released effect eases to the plain look on the layout spring', () {
+    final arrival = GlyphArrival(start: const Duration(milliseconds: 100), direction: .up)
+      ..release(.zero);
+    final letGo = SpringSimulation(transition.layoutSpring, 1, 0, 0);
+    final shown = arrival.appearanceAt(const Duration(milliseconds: 50), 100, transition);
+
+    // Not started yet, so the arrival alone would show nothing.
+    check(shown.opacity).isCloseTo(1 - letGo.x(0.05), 1e-9);
+    check(shown.dy).isCloseTo(59.375 * letGo.x(0.05), 1e-9);
+    check(arrival.isSettledAt(const Duration(milliseconds: 600), transition)).isFalse();
+    check(arrival.isSettledAt(const Duration(seconds: 2), transition)).isTrue();
   });
 
   // Fitted from iOS frames of an 8 turning into a 3 at 200 points, where the glyph ink is 145.8

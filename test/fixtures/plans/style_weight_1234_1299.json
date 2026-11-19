@@ -1,0 +1,57 @@
+{
+ "id": "style_weight_1234_1299",
+ "steps": [
+  "1234",
+  "1299"
+ ],
+ "source": "value",
+ "commits": [
+  0.5
+ ],
+ "values": [
+  1234,
+  1299
+ ],
+ "transitions": [
+  {
+   "from": "1234",
+   "to": "1299",
+   "activeDuration": 0.919216,
+   "ops": [
+    {
+     "op": "blend",
+     "count": 2,
+     "from": 0,
+     "to": 0,
+     "animation": 1
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 2,
+     "animation": 2
+    },
+    {
+     "op": "insert",
+     "count": 1,
+     "to": 3,
+     "animation": 2,
+     "begin": 0.119216
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 2,
+     "animation": 2
+    },
+    {
+     "op": "remove",
+     "count": 1,
+     "from": 3,
+     "animation": 2,
+     "begin": 0.119216
+    }
+   ]
+  }
+ ]
+}

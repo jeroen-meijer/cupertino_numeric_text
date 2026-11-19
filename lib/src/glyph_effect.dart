@@ -8,7 +8,9 @@ import 'numeric_text_transition.dart';
 /// One glyph arriving or departing.
 ///
 /// A glyph can carry several effects at once: a glyph that departs before it has finished arriving
-/// keeps its arrival and gains a departure on top.
+/// keeps its arrival and gains a departure on top. A glyph that stays through a later change lets
+/// go of its effects: from then on it eases from what they show to its plain look on the
+/// transition's layout spring.
 sealed class GlyphEffect {
   /// An effect that starts at [start] and travels in [direction].
   new({required this.start, required this.direction});
@@ -35,8 +37,25 @@ sealed class GlyphEffect {
     0,
   );
 
+  /// When the glyph stayed through later changes.
+  final _releases = <Duration>[];
+
+  /// Lets go of the effect from [time] on.
+  void release(Duration time) => _releases.add(time);
+
   /// Whether the effect has no visible influence any more at [time].
-  bool isSettledAt(Duration time) => time - start >= NumericTextTransition.baseDuration;
+  bool isSettledAt(Duration time, NumericTextTransition transition) {
+    return time - start >= NumericTextTransition.baseDuration ||
+        _releases.any((release) => _letGo(transition).isDone(_seconds(time - release)));
+  }
+
+  static double _seconds(Duration elapsed) {
+    return elapsed.isNegative ? 0 : elapsed.inMicroseconds / Duration.microsecondsPerSecond;
+  }
+
+  static SpringSimulation _letGo(NumericTextTransition transition) {
+    return SpringSimulation(transition.layoutSpring, 1, 0, 0);
+  }
 
   /// The appearance of a glyph with ink height [inkHeight] at [time].
   GlyphAppearance appearanceAt(
@@ -45,16 +64,26 @@ sealed class GlyphEffect {
     NumericTextTransition transition,
   ) {
     final elapsed = time - start;
-    final seconds = elapsed.isNegative
-        ? 0.0
-        : elapsed.inMicroseconds / Duration.microsecondsPerSecond;
+    final seconds = _seconds(elapsed);
     final settled = elapsed >= NumericTextTransition.baseDuration;
-    return _appearance(
+    final appearance = _appearance(
       fade: settled ? 1 : _fade.x(seconds).clamp(0, 1),
       travel: settled ? 1 : _travel.x(seconds),
       travelDistance: transition.offset * inkHeight * (direction == .up ? 1 : -1),
       sigma: transition.blur.resolveSigma(inkHeight),
       scale: transition.scale,
+    );
+    if (_releases.isEmpty) return appearance;
+    final letGo = _letGo(transition);
+    final held = _releases.fold<double>(
+      1,
+      (held, release) => held * letGo.x(_seconds(time - release)),
+    );
+    return (
+      opacity: 1 - (1 - appearance.opacity) * held,
+      scale: 1 - (1 - appearance.scale) * held,
+      sigma: appearance.sigma * held,
+      dy: appearance.dy * held,
     );
   }
 

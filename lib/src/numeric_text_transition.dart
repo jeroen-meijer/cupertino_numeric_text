@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/widgets.dart' show AnimatedDefaultTextStyle;
 
 import 'cupertino_numeric_text.dart';
 
@@ -35,6 +36,17 @@ class const NumericTextTransition({
   /// This is the part of the animation that SwiftUI takes from the surrounding `withAnimation`.
   /// The default matches SwiftUI's default animation.
   final SpringDescription layoutSpring = defaultLayoutSpring,
+
+  /// Whether a new style blends in on [layoutSpring], the way iOS animates a style change made in
+  /// the same `withAnimation` as the text.
+  ///
+  /// Glyphs that stay then change size, weight and color gradually, with colors mixed in the Oklab
+  /// color space. Arriving glyphs come in with the new style and departing glyphs keep the old one,
+  /// with or without this.
+  ///
+  /// Off by default: a new style applies at once, so that a style animated from outside, for
+  /// example by an [AnimatedDefaultTextStyle], shows exactly as given.
+  final bool animateStyle = false,
 }) {
   /// {@macro numeric_text_transition}
   this
@@ -72,6 +84,7 @@ class const NumericTextTransition({
     double? delay,
     bool? reversed,
     SpringDescription? layoutSpring,
+    bool? animateStyle,
   }) {
     return NumericTextTransition(
       scale: scale ?? this.scale,
@@ -80,6 +93,7 @@ class const NumericTextTransition({
       delay: delay ?? this.delay,
       reversed: reversed ?? this.reversed,
       layoutSpring: layoutSpring ?? this.layoutSpring,
+      animateStyle: animateStyle ?? this.animateStyle,
     );
   }
 
@@ -93,7 +107,8 @@ class const NumericTextTransition({
         other.reversed == reversed &&
         other.layoutSpring.mass == layoutSpring.mass &&
         other.layoutSpring.stiffness == layoutSpring.stiffness &&
-        other.layoutSpring.damping == layoutSpring.damping;
+        other.layoutSpring.damping == layoutSpring.damping &&
+        other.animateStyle == animateStyle;
   }
 
   @override
@@ -106,6 +121,7 @@ class const NumericTextTransition({
     layoutSpring.mass,
     layoutSpring.stiffness,
     layoutSpring.damping,
+    animateStyle,
   );
 }
 

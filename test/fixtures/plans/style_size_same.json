@@ -1,0 +1,31 @@
+{
+ "id": "style_size_same",
+ "steps": [
+  "1234",
+  "1234"
+ ],
+ "source": "value",
+ "commits": [
+  0.5
+ ],
+ "values": [
+  1234,
+  1234
+ ],
+ "transitions": [
+  {
+   "from": "1234",
+   "to": "1234",
+   "activeDuration": 0.8,
+   "ops": [
+    {
+     "op": "blend",
+     "count": 4,
+     "from": 0,
+     "to": 0,
+     "animation": 1
+    }
+   ]
+  }
+ ]
+}

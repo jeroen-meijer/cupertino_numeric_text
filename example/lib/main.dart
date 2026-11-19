@@ -27,6 +27,7 @@ class const _Showcase() extends StatelessWidget {
             _Section(title: 'Counter', child: _Counter()),
             _Section(title: 'Price', child: _Price()),
             _Section(title: 'Stopwatch', child: _Stopwatch()),
+            _Section(title: 'Style', child: _Ticker()),
             _Section(title: 'Knobs', child: _Knobs()),
           ],
         ),
@@ -150,6 +151,61 @@ class _StopwatchState extends State<_Stopwatch> {
         '$minutes:$seconds.$tenths',
         style: _large.copyWith(fontFeatures: const [.tabularFigures()]),
       ),
+    );
+  }
+}
+
+class const _Ticker() extends StatefulWidget {
+  @override
+  State<_Ticker> createState() => _TickerState();
+}
+
+class _TickerState extends State<_Ticker> {
+  int _value = 4210;
+  bool _rose = true;
+  bool _blend = false;
+
+  void _move(int amount) => setState(() {
+    _value += amount;
+    _rose = amount > 0;
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final style = _large.copyWith(
+      color: _rose ? CupertinoColors.systemGreen : CupertinoColors.systemRed,
+    );
+    return Column(
+      crossAxisAlignment: .stretch,
+      children: [
+        Row(
+          children: [
+            CupertinoButton(onPressed: () => _move(-37), child: const Icon(CupertinoIcons.minus)),
+            Expanded(
+              child: Center(
+                child: _blend
+                    ? CupertinoNumericText.value(
+                        _value,
+                        style: style,
+                        transition: const NumericTextTransition(animateStyle: true),
+                      )
+                    : AnimatedDefaultTextStyle(
+                        style: DefaultTextStyle.of(context).style.merge(style),
+                        duration: const Duration(milliseconds: 600),
+                        child: CupertinoNumericText.value(_value),
+                      ),
+              ),
+            ),
+            CupertinoButton(onPressed: () => _move(37), child: const Icon(CupertinoIcons.plus)),
+          ],
+        ),
+        Row(
+          children: [
+            const Expanded(child: Text('Blend style like iOS')),
+            CupertinoSwitch(value: _blend, onChanged: (value) => setState(() => _blend = value)),
+          ],
+        ),
+      ],
     );
   }
 }

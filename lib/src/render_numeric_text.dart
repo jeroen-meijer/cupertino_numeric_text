@@ -10,6 +10,7 @@ import 'glyph_effect.dart';
 import 'glyph_ink.dart';
 import 'numeric_text_direction.dart';
 import 'numeric_text_transition.dart';
+import 'style_mix.dart';
 import 'transition_plan.dart';
 
 /// Lays out one line of text and animates each change glyph by glyph.
@@ -17,6 +18,9 @@ import 'transition_plan.dart';
 /// Departing glyphs stay where they were drawn, also when the box itself moves. Glyphs that stay
 /// slide from their old to their new place. A change that arrives while another is still running
 /// adds to it: nothing that is in flight is cut short.
+///
+/// Departing glyphs keep the style they had and arriving glyphs take the current one. Glyphs that
+/// stay take a new style at once, or blend into it when [NumericTextTransition.animateStyle] is on.
 class RenderNumericText extends RenderBox {
   /// A box showing [text] in [style].
   new({
@@ -72,7 +76,7 @@ class RenderNumericText extends RenderBox {
     }
     _text = value;
     _textPainter.text = TextSpan(text: value, style: _style);
-    _measureInk();
+    _prefetchInk();
     markNeedsLayout();
     markNeedsSemanticsUpdate();
   }
@@ -92,7 +96,7 @@ class RenderNumericText extends RenderBox {
   set textDirection(TextDirection value) {
     if (value == _textPainter.textDirection) return;
     _textPainter.textDirection = value;
-    _restyle();
+    markNeedsLayout();
     markNeedsSemanticsUpdate();
   }
 
@@ -145,7 +149,7 @@ class RenderNumericText extends RenderBox {
     for (final move in plan.moves) {
       final glyph = _glyphs[move.from];
       next[move.to] = glyph;
-      _unplacedGlyphs.putIfAbsent(glyph, () => (from: position + glyph.origin, start: _time));
+      _stay(glyph, position);
     }
     for (final cue in plan.departures) {
       final glyph = _glyphs[cue.index];
@@ -161,10 +165,26 @@ class RenderNumericText extends RenderBox {
     if (!_ticker.isActive) _ticker.start();
   }
 
+  /// Lets the glyphs that stay blend into the new style, when the transition animates styles.
   void _restyle() {
-    _settle();
-    _measureInk();
+    if (_transition.animateStyle && attached && hasSize) {
+      final position = _positionInLayerOwner();
+      for (final glyph in _glyphs.where((glyph) => glyph.hasLayout)) {
+        glyph.blend = _StyleBlend(glyph.styleAt(_time), _time, _transition);
+        _stay(glyph, position);
+      }
+      if (!_ticker.isActive) _ticker.start();
+    }
     markNeedsLayout();
+  }
+
+  /// Lets [glyph] stay through a change: it lets go of its running effects and slides from where
+  /// it is, with the box at [position], to its new place.
+  void _stay(_Glyph glyph, Offset position) {
+    for (final effect in glyph.effects) {
+      effect.release(_time);
+    }
+    _unplacedGlyphs.putIfAbsent(glyph, () => (from: position + glyph.origin, start: _time));
   }
 
   /// Ends every running effect.
@@ -179,20 +199,21 @@ class RenderNumericText extends RenderBox {
     for (final glyph in _glyphs) {
       glyph.effects.clear();
       glyph.shifts.clear();
+      glyph.blend = null;
     }
   }
 
   void _tick(Duration elapsed) {
     _time = elapsed;
     _departing.removeWhere((departing) {
-      departing.glyph.prune(elapsed);
+      departing.glyph.prune(elapsed, _transition);
       final gone = departing.glyph.effects.isEmpty;
       if (gone) departing.glyph.dispose();
       return gone;
     });
     var running = _departing.isNotEmpty || _unplacedGlyphs.isNotEmpty;
     for (final glyph in _glyphs) {
-      glyph.prune(elapsed);
+      glyph.prune(elapsed, _transition);
       running = running || glyph.isAnimating;
     }
     if (!running) _settle();
@@ -200,11 +221,12 @@ class RenderNumericText extends RenderBox {
   }
 
   /// Measures the ink of the current glyphs and of all digits, so that changes find them ready.
-  void _measureInk() {
-    final style = _glyphStyle;
+  void _prefetchInk() => _measureInk({..._text.characters, ..._digits}, _glyphStyle);
+
+  void _measureInk(Iterable<String> graphemes, TextStyle style) {
     unawaited(
-      GlyphInk.measure({..._text.characters, ..._digits}, style).then((_) {
-        if (attached && _ticker.isActive && style == _glyphStyle) markNeedsPaint();
+      GlyphInk.measure(graphemes, style).then((_) {
+        if (attached && _ticker.isActive) markNeedsPaint();
       }),
     );
   }
@@ -214,7 +236,7 @@ class RenderNumericText extends RenderBox {
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _measureInk();
+    _prefetchInk();
   }
 
   @override
@@ -275,7 +297,7 @@ class RenderNumericText extends RenderBox {
       final left = boxes.isEmpty
           ? glyph.origin.dx
           : boxes.map((box) => box.left).reduce((a, b) => a < b ? a : b);
-      glyph.origin = Offset(left, baseline - glyph.baseline);
+      glyph.origin = Offset(left, baseline);
       offset = end;
     }
   }
@@ -319,6 +341,9 @@ class RenderNumericText extends RenderBox {
 
   void _paintGlyph(Canvas canvas, _Glyph glyph, Offset origin) {
     final shifted = glyph.shifts.fold(origin, (origin, shift) => origin + shift.offsetAt(_time));
+    if (glyph.effects.isNotEmpty && !glyph.isInkMeasured) {
+      _measureInk([glyph.grapheme], glyph.style);
+    }
     final ink = glyph.ink;
     final center = ink.center;
     final saveCount = canvas.getSaveCount();
@@ -347,7 +372,7 @@ class RenderNumericText extends RenderBox {
         );
       }
     }
-    glyph.painter.paint(canvas, Offset.zero);
+    glyph.paint(canvas, _time);
     canvas.restoreToCount(saveCount);
   }
 
@@ -373,22 +398,26 @@ class _Glyph {
 
   final String grapheme;
 
-  /// Draws [grapheme] with its top left at the origin.
-  final painter = TextPainter();
+  final _painter = TextPainter();
+  TextStyle? _painterStyle;
+  double _painterBaseline = 0;
 
-  /// Where [painter] draws in the box, as of the last layout.
+  /// Where the glyph's advance starts on the alphabetic baseline, in the box, as of the last
+  /// layout.
   Offset origin = Offset.zero;
 
-  /// The distance from the top of [painter] to its alphabetic baseline.
-  double baseline = 0;
-
-  /// The ink bounds in [painter]'s space, or its whole box until they are measured.
-  Rect get ink {
-    final bounds = _inkBounds ??= GlyphInk.boundsOf(grapheme, _style!);
-    return bounds == null ? Offset.zero & painter.size : bounds.shift(Offset(0, baseline));
-  }
-
+  /// The style of the last layout.
+  TextStyle get style => _style!;
   TextStyle? _style;
+
+  bool get hasLayout => _style != null;
+
+  /// The ink bounds relative to the origin, or the glyph's whole box until they are measured.
+  Rect get ink => _measuredInk ?? Offset(0, -_painterBaseline) & _painter.size;
+
+  bool get isInkMeasured => _measuredInk != null;
+
+  Rect? get _measuredInk => _inkBounds ??= GlyphInk.boundsOf(grapheme, style);
   Rect? _inkBounds;
 
   /// Running arrivals and departures, the earliest first.
@@ -397,43 +426,87 @@ class _Glyph {
   /// Running slides towards the glyph's place.
   final shifts = <_Shift>[];
 
-  bool get isAnimating => effects.isNotEmpty || shifts.isNotEmpty;
+  /// The running blend from an earlier style into [style].
+  _StyleBlend? blend;
 
-  /// Drops the effects and slides that have ended at [time].
-  void prune(Duration time) {
-    effects.removeWhere((effect) => effect.isSettledAt(time));
+  bool get isAnimating => effects.isNotEmpty || shifts.isNotEmpty || blend != null;
+
+  /// Drops the effects, slides and blend that have ended at [time].
+  void prune(Duration time, NumericTextTransition transition) {
+    effects.removeWhere((effect) => effect.isSettledAt(time, transition));
     shifts.removeWhere((shift) => shift.isSettledAt(time));
+    if (blend?.isSettledAt(time) ?? false) blend = null;
+  }
+
+  /// The style the glyph shows at [time].
+  TextStyle styleAt(Duration time) => blend?.styleAt(time, style) ?? style;
+
+  /// Paints [grapheme] in its style at [time], with its origin at the canvas origin.
+  ///
+  /// A size in between two styles is drawn scaled from the size of [style], because laying out
+  /// in between sizes moves the baseline in whole pixels.
+  void paint(Canvas canvas, Duration time) {
+    final shown = styleAt(time);
+    final size = style.fontSize ?? kDefaultFontSize;
+    _layoutPainter(shown.copyWith(fontSize: size));
+    canvas.scale((shown.fontSize ?? kDefaultFontSize) / size);
+    _painter.paint(canvas, Offset(0, -_painterBaseline));
   }
 
   void layout(TextStyle style, TextDirection textDirection) {
     if (style != _style) _inkBounds = null;
     _style = style;
-    painter
-      ..text = TextSpan(text: grapheme, style: style)
-      ..textDirection = textDirection
-      ..layout();
-    baseline = painter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+    _painter.textDirection = textDirection;
+    _layoutPainter(style, force: true);
   }
 
-  void dispose() => painter.dispose();
+  void _layoutPainter(TextStyle style, {bool force = false}) {
+    if (!force && style == _painterStyle) return;
+    _painterStyle = style;
+    _painter
+      ..text = TextSpan(text: grapheme, style: style)
+      ..layout();
+    _painterBaseline = _painter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+  }
+
+  void dispose() => _painter.dispose();
 }
 
 /// A glyph of an earlier text, drawn from a fixed `origin` in the space of the closest ancestor
 /// layer until its departure, always its latest effect, ends.
 typedef _DepartingGlyph = ({_Glyph glyph, Offset origin});
 
-/// A slide that starts at [delta] from a glyph's place and springs to zero.
-class _Shift {
-  new(this.delta, this.start, NumericTextTransition transition)
+/// A layout change of a glyph that stays, springing on the transition's layout spring from all of
+/// the change left to do at [start] to none.
+sealed class _LayoutMotion {
+  new(this.start, NumericTextTransition transition)
     : _simulation = SpringSimulation(transition.layoutSpring, 1, 0, 0);
 
-  final Offset delta;
   final Duration start;
   final SpringSimulation _simulation;
 
   double _seconds(Duration time) => (time - start).inMicroseconds / Duration.microsecondsPerSecond;
 
-  Offset offsetAt(Duration time) => delta * _simulation.x(_seconds(time));
+  /// The part of the change left to do at [time], from 1 at [start] to 0.
+  double remainingAt(Duration time) => _simulation.x(_seconds(time));
 
   bool isSettledAt(Duration time) => _simulation.isDone(_seconds(time));
+}
+
+/// A slide that starts at [delta] from a glyph's place.
+final class _Shift extends _LayoutMotion {
+  new(this.delta, super.start, super.transition);
+
+  final Offset delta;
+
+  Offset offsetAt(Duration time) => delta * remainingAt(time);
+}
+
+/// A blend that starts in style [from].
+final class _StyleBlend extends _LayoutMotion {
+  new(this.from, super.start, super.transition);
+
+  final TextStyle from;
+
+  TextStyle styleAt(Duration time, TextStyle to) => mixTextStyles(to, from, remainingAt(time));
 }

@@ -57,6 +57,11 @@ class CupertinoNumericText extends StatefulWidget {
   final NumericTextDirection? direction;
 
   /// The style of the text, merged with the closest [DefaultTextStyle].
+  ///
+  /// A new style does not interrupt a running change. Glyphs that stay take the new style, departing
+  /// glyphs keep the old one and arriving glyphs come in with the new one. The new style applies at
+  /// once, so you can animate it yourself, for example with an [AnimatedDefaultTextStyle]. To blend
+  /// it in the way iOS does, turn on [NumericTextTransition.animateStyle].
   final TextStyle? style;
 
   /// How changes animate.
@@ -119,13 +124,14 @@ class const _NumericText({
   @override
   void updateRenderObject(BuildContext context, RenderNumericText renderObject) {
     renderObject
-      // A text change takes the direction, style and transition it arrives with.
+      // A text change takes the direction and transition it arrives with. A style change comes
+      // after it, so that it reaches only the glyphs that stay.
       ..direction = direction
-      ..style = style
-      ..textDirection = textDirection
-      ..textScaler = textScaler
       ..transition = transition
       ..vsync = vsync
-      ..text = text;
+      ..text = text
+      ..style = style
+      ..textDirection = textDirection
+      ..textScaler = textScaler;
   }
 }

@@ -34,6 +34,28 @@ CupertinoNumericText('12:05', direction: .down)
 
 The text can change on every frame. A change that comes in while the previous one is still running starts from wherever that one is, the way iOS does it.
 
+## Changing the style
+
+A new style (color, weight, size) applies at once and does not stop a running change. Glyphs that are leaving keep the old style, and glyphs that arrive use the new one. Animate the style yourself if you want it to ease, for example with `AnimatedDefaultTextStyle`:
+
+```dart
+AnimatedDefaultTextStyle(
+  style: DefaultTextStyle.of(context).style.merge(TextStyle(color: rose ? green : red)),
+  duration: const Duration(milliseconds: 300),
+  child: CupertinoNumericText.value(price),
+)
+```
+
+To match iOS exactly, where a style that changes inside `withAnimation` eases on the same spring as the glyphs that slide, turn on `animateStyle`. Colors then blend in Oklab, like iOS:
+
+```dart
+CupertinoNumericText.value(
+  price,
+  style: TextStyle(color: rose ? green : red),
+  transition: const NumericTextTransition(animateStyle: true),
+)
+```
+
 ## Tuning
 
 `NumericTextTransition` holds the same parameters as SwiftUI's numeric text transition. Its defaults are the iOS 26 values.
@@ -46,6 +68,7 @@ The text can change on every frame. A change that comes in while the previous on
 | `delay` | 0.149 | Pause between consecutive changing glyphs, as a fraction of 0.8 s. The whole cascade never spans more than 0.16 s |
 | `reversed` | false | Run the cascade right to left |
 | `layoutSpring` | SwiftUI's default animation | How glyphs that stay slide to their new place |
+| `animateStyle` | false | Blend a new style on `layoutSpring`, the way iOS does when the style changes in the same animation |
 
 ```dart
 CupertinoNumericText.value(
@@ -64,4 +87,4 @@ CupertinoNumericText.value(
 
 ## Example
 
-[`example/`](example/) has a counter, a price, a stopwatch and a playground for the transition parameters.
+[`example/`](example/) has a counter, a price, a stopwatch, a number that changes color and a playground for the transition parameters.

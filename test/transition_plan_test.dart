@@ -34,6 +34,8 @@ void main() {
       // then also holds the departing glyphs, which a plan between two strings does not describe.
       final transition = (recorded['transitions']! as List<Object?>).first! as Map<String, Object?>;
       if (transition['ops'] == null) continue;
+      // A style change on the same text has no glyphs that arrive or depart.
+      if (transition['from'] == transition['to']) continue;
 
       test('matches iOS for $id', () {
         final from = (transition['from']! as String).characters.toList();

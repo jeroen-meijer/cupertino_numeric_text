@@ -164,6 +164,60 @@ void main() {
     });
   });
 
+  group('a new style', () {
+    const red = TextStyle(fontSize: 20, color: Color(0xFFFF3B30));
+
+    testWidgets('applies at once', (tester) async {
+      await tester.pumpWidget(_scene(const CupertinoNumericText('1234', style: red)));
+      final expected = await _capture(tester);
+      await tester.pumpWidget(_scene(const CupertinoNumericText('1234', style: _style)));
+
+      await tester.pumpWidget(_scene(const CupertinoNumericText('1234', style: red)));
+
+      check(tester.binding.hasScheduledFrame).isFalse();
+      check(await _capture(tester)).deepEquals(expected);
+    });
+
+    testWidgets('keeps a running change going and ends on the new style', (tester) async {
+      await tester.pumpWidget(_scene(const CupertinoNumericText('5678', style: red)));
+      final expected = await _capture(tester);
+      await tester.pumpWidget(_scene(const CupertinoNumericText('1234', style: _style)));
+      await tester.pumpWidget(_scene(const CupertinoNumericText('5678', style: _style)));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.pumpWidget(_scene(const CupertinoNumericText('5678', style: red)));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      check(tester.binding.hasScheduledFrame).isTrue();
+      check(await _capture(tester)).not((it) => it.deepEquals(expected));
+      await tester.pumpAndSettle();
+      check(await _capture(tester)).deepEquals(expected);
+    });
+
+    testWidgets('blends in from the old style with animateStyle', (tester) async {
+      const transition = NumericTextTransition(animateStyle: true);
+      await tester.pumpWidget(_scene(const CupertinoNumericText('1234', style: red)));
+      final expected = await _capture(tester);
+      await tester.pumpWidget(
+        _scene(const CupertinoNumericText('1234', style: _style, transition: transition)),
+      );
+      await tester.pumpAndSettle();
+      final before = await _capture(tester);
+
+      await tester.pumpWidget(
+        _scene(const CupertinoNumericText('1234', style: red, transition: transition)),
+      );
+      await tester.pump();
+      check(await _capture(tester)).deepEquals(before);
+      await tester.pump(const Duration(milliseconds: 100));
+      check(await _capture(tester))
+        ..not((it) => it.deepEquals(before))
+        ..not((it) => it.deepEquals(expected));
+      await tester.pumpAndSettle();
+      check(await _capture(tester)).deepEquals(expected);
+    });
+  });
+
   test('NumericTextTransition.copyWith replaces only the given fields', () {
     const transition = NumericTextTransition();
 

@@ -123,3 +123,8 @@ CupertinoNumericText.value(
 ## Example
 
 [`example/`](example/) has a counter, a price, a stopwatch, a number that changes color, a number between other widgets and a playground for the transition parameters.
+It runs on iOS, Android and macOS. Run it in release mode to see the animation at full frame rate:
+
+```bash
+cd example && flutter run --release -d macos
+```

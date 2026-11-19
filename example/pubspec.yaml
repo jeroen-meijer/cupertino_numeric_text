@@ -15,6 +15,9 @@ dependencies:
     sdk: flutter
 
 dev_dependencies:
+  checks: ^0.3.1
+  flutter_test:
+    sdk: flutter
   very_good_analysis: ^11.0.0
 
 flutter:

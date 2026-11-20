@@ -13,6 +13,7 @@ dependencies:
     path: ..
   flutter:
     sdk: flutter
+  google_fonts: ^9.0.0
 
 dev_dependencies:
   checks: ^0.3.1

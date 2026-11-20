@@ -22,6 +22,17 @@ Future<void> _showAll(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('the font menu can search Google Fonts', (tester) async {
+    await _showAll(tester);
+    await tester.tap(find.byType(EditableText));
+    await tester.enterText(find.byType(EditableText), 'Space Grotesk');
+    await tester.pumpAndSettle();
+
+    check(find.text('Space Grotesk').hitTestable().evaluate()).isNotEmpty();
+    check(find.text('Roboto').hitTestable().evaluate()).isEmpty();
+    check(tester.takeException()).isNull();
+  });
+
   testWidgets('the counter counts up and down', (tester) async {
     await _showAll(tester);
 

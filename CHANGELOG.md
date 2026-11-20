@@ -1,5 +1,6 @@
 ## Upcoming
 
+- feat(example): choose a Google Font for the animated numbers from a searchable dropdown
 - fix: digits no longer hop a pixel as they settle at the end of a change
 - chore: add `tool/readme_gifs.sh` to render the README GIFs
 

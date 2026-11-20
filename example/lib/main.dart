@@ -102,6 +102,7 @@ class const _FontSelector({
   required final ValueChanged<String?> onSelected,
 }) extends StatelessWidget {
   static final List<String> _families = ['System', ...GoogleFonts.asMap().keys.toList()..sort()];
+  static final List<String> _searchNames = [for (final family in _families) family.toLowerCase()];
 
   @override
   Widget build(BuildContext context) {
@@ -117,20 +118,54 @@ class const _FontSelector({
             crossAxisAlignment: .stretch,
             spacing: 8,
             children: [
-              material.DropdownMenu<String>(
+              material.Autocomplete<String>(
                 key: ValueKey((font, loading)),
-                initialSelection: font,
-                enabled: !loading,
-                enableFilter: true,
-                requestFocusOnTap: true,
-                expandedInsets: .zero,
-                menuHeight: 320,
-                label: const Text('Font'),
-                dropdownMenuEntries: [
-                  for (final family in _families)
-                    material.DropdownMenuEntry(value: family, label: family),
-                ],
-                onSelected: onSelected,
+                initialValue: TextEditingValue(text: font),
+                optionsMaxHeight: 320,
+                optionsBuilder: (value) {
+                  final query = value.text.trim().toLowerCase();
+                  if (query.isEmpty) return _families;
+                  return [
+                    for (var i = 0; i < _families.length; i++)
+                      if (_searchNames[i].contains(query)) _families[i],
+                  ];
+                },
+                fieldViewBuilder: (context, controller, focus, submit) {
+                  void open() {
+                    controller.clear();
+                    focus.requestFocus();
+                  }
+
+                  return material.TextField(
+                    controller: controller,
+                    focusNode: focus,
+                    enabled: !loading,
+                    onTap: () {
+                      if (controller.text == font) controller.clear();
+                    },
+                    onSubmitted: (_) => submit(),
+                    decoration: material.InputDecoration(
+                      labelText: 'Font',
+                      border: const material.OutlineInputBorder(),
+                      suffixIcon: ListenableBuilder(
+                        listenable: focus,
+                        builder: (context, child) => CupertinoButton(
+                          padding: .zero,
+                          onPressed: loading ? null : (focus.hasFocus ? focus.unfocus : open),
+                          child: Icon(
+                            focus.hasFocus
+                                ? CupertinoIcons.chevron_up
+                                : CupertinoIcons.chevron_down,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+                onSelected: (family) {
+                  FocusScope.of(context).unfocus();
+                  onSelected(family);
+                },
               ),
               if (loading) const CupertinoActivityIndicator(),
               if (error != null)

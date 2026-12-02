@@ -5,8 +5,7 @@
 # Usage: ./tool/prepare_release.sh <x.y.z>
 # Requires: git, gh, flutter, awk, and a clean working tree.
 #
-# Squash-merging the PR to main runs .github/workflows/publish.yml, which publishes to pub.dev,
-# creates a GitHub release and tags the merge commit.
+# Push a version tag on the squash merge commit to publish.
 
 set -eu
 
@@ -35,13 +34,14 @@ fi
 
 git fetch origin main --tags
 
-if git ls-remote --exit-code --tags origin "refs/tags/${VERSION}" >/dev/null 2>&1; then
-  echo "error: tag ${VERSION} already exists on origin." >&2
+TAG="v${VERSION}"
+if git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null 2>&1; then
+  echo "error: tag ${TAG} already exists on origin." >&2
   exit 1
 fi
 
-if gh release view "$VERSION" >/dev/null 2>&1; then
-  echo "error: GitHub release ${VERSION} already exists." >&2
+if gh release view "$TAG" >/dev/null 2>&1; then
+  echo "error: GitHub release ${TAG} already exists." >&2
   exit 1
 fi
 
@@ -88,7 +88,7 @@ This PR prepares release ${VERSION}: the changelog section and the \`pubspec.yam
 
 ### Notes
 
-Squash-merge after CI passes. Merging this PR (with the \`${RELEASE_LABEL}\` label) publishes to pub.dev, creates a GitHub release and tags \`main\` with \`${VERSION}\`.
+Squash-merge after CI passes. Push tag \`${TAG}\` on the merge commit to publish to pub.dev and create the GitHub release.
 "
 
 echo "Created branch ${BRANCH} and opened a release PR (label: ${RELEASE_LABEL})."

@@ -1,5 +1,8 @@
 ## Upcoming
 
+- ci: validate the pub.dev archive on pull requests and publish from version tags
+- docs: disclose AI assistance in the README
+
 ## 0.1.0
 
 - feat: add CupertinoNumericText, a text widget that animates changes the way iOS animates numeric text

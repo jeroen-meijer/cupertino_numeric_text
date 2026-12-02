@@ -15,6 +15,10 @@ void main() {
   // baseline.
   const style = TextStyle(fontSize: 20);
 
+  // Ink is measured on a picture with about two pixels per logical pixel, and platforms rasterize
+  // edges differently, so measurements agree to within one of those pixels.
+  const precision = 0.5;
+
   testWidgets('measures ink relative to the advance origin on the baseline', (tester) async {
     check(GlyphInk.boundsOf(_alone('7'), style)).isNull();
 
@@ -22,10 +26,10 @@ void main() {
 
     for (final grapheme in ['7', '8']) {
       final bounds = GlyphInk.boundsOf(_alone(grapheme), style)!;
-      check(bounds.left).isCloseTo(0, 0.2);
-      check(bounds.top).isCloseTo(-15, 0.2);
-      check(bounds.right).isCloseTo(20, 0.2);
-      check(bounds.bottom).isCloseTo(5, 0.2);
+      check(bounds.left).isCloseTo(0, precision);
+      check(bounds.top).isCloseTo(-15, precision);
+      check(bounds.right).isCloseTo(20, precision);
+      check(bounds.bottom).isCloseTo(5, precision);
     }
   });
 
@@ -34,8 +38,8 @@ void main() {
 
     await tester.runAsync(() => GlyphInk.measure([glyph], style));
 
-    check(GlyphInk.boundsOf(glyph, style)!.left).isCloseTo(0, 0.2);
-    check(GlyphInk.boundsOf(glyph, style)!.right).isCloseTo(20, 0.2);
+    check(GlyphInk.boundsOf(glyph, style)!.left).isCloseTo(0, precision);
+    check(GlyphInk.boundsOf(glyph, style)!.right).isCloseTo(20, precision);
   });
 
   testWidgets('measures a grapheme in the shape its neighbours give it', (tester) async {
@@ -46,10 +50,10 @@ void main() {
 
     await tester.runAsync(() => GlyphInk.measure([_alone(':'), between, after], contextStyle));
 
-    check(GlyphInk.boundsOf(_alone(':'), contextStyle)!.top).isCloseTo(-9, 0.2);
-    check(GlyphInk.boundsOf(after, contextStyle)!.top).isCloseTo(-9, 0.2);
-    check(GlyphInk.boundsOf(between, contextStyle)!.top).isCloseTo(-14, 0.2);
-    check(GlyphInk.boundsOf(between, contextStyle)!.bottom).isCloseTo(-5, 0.2);
+    check(GlyphInk.boundsOf(_alone(':'), contextStyle)!.top).isCloseTo(-9, precision);
+    check(GlyphInk.boundsOf(after, contextStyle)!.top).isCloseTo(-9, precision);
+    check(GlyphInk.boundsOf(between, contextStyle)!.top).isCloseTo(-14, precision);
+    check(GlyphInk.boundsOf(between, contextStyle)!.bottom).isCloseTo(-5, precision);
   });
 
   testWidgets('shares measurements between styles that draw the same shapes', (tester) async {

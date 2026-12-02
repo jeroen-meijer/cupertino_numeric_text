@@ -1,7 +1,7 @@
 ## Upcoming
 
 - ci: validate the pub.dev archive on pull requests and publish from version tags
-- docs: disclose AI assistance in the README
+- docs: disclose that Claude wrote the package
 
 ## 0.1.0
 

@@ -2,7 +2,7 @@
 
 [![pub.dev](https://img.shields.io/pub/v/cupertino_numeric_text.svg)](https://pub.dev/packages/cupertino_numeric_text)
 
-> **AI-generated:** This package was vibe-coded with AI assistance.
+> **AI-generated:** This package was fully coded by AI (Claude by Anthropic).
 
 A Flutter text widget that animates changes the way iOS animates numeric text (SwiftUI's `.contentTransition(.numericText())`). Characters that change blur, shrink and slide out while their replacements slide in, one after another. Characters that stay slide to their new place.
 

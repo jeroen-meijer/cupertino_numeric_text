@@ -2,6 +2,8 @@
 
 [![pub.dev](https://img.shields.io/pub/v/cupertino_numeric_text.svg)](https://pub.dev/packages/cupertino_numeric_text)
 
+> **AI-generated:** This package was vibe-coded with AI assistance.
+
 A Flutter text widget that animates changes the way iOS animates numeric text (SwiftUI's `.contentTransition(.numericText())`). Characters that change blur, shrink and slide out while their replacements slide in, one after another. Characters that stay slide to their new place.
 
 <img src="doc/counter.gif" width="360" alt="A number counting from 8 to 11 and back, each new digit sliding in">

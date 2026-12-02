@@ -75,10 +75,10 @@ Pull requests run GitHub Actions: format, analyze, package and example tests wit
 1. Keep `## Upcoming` as a short draft for the next release.
 2. Run `./tool/prepare_release.sh X.Y.Z`. It opens `chore/release-X.Y.Z` with the `release` label, the changelog section and the `pubspec.yaml` version.
 3. Squash-merge the PR after CI passes.
-4. `Publish Release` publishes to pub.dev with the `PUB_CREDENTIALS` secret, creates the GitHub release and tags the merge commit `X.Y.Z`.
-5. If publishing fails after the merge, rerun the failed jobs of that workflow run.
+4. Tag the squash merge commit `vX.Y.Z` and push the tag. `Publish Release` verifies the version, publishes to pub.dev with OpenID Connect, then creates the GitHub release.
+5. If publishing fails, rerun the workflow.
 
-0.1.0 is already cut in `CHANGELOG.md` and `pubspec.yaml` but not on pub.dev yet. To publish it, open a PR from a branch named `chore/release-0.1.0` with the `release` label (with any last changes, such as README badges) and squash-merge it.
+Version 0.1.0 is already in `CHANGELOG.md` and `pubspec.yaml`. For the first release, run `flutter pub publish` from the exact commit on `main` to publish. Then enable automated publishing on pub.dev for `jeroen-meijer/cupertino_numeric_text` with tag pattern `v{{version}}`. Push `v0.1.0` on the published commit to create its GitHub release. [pub.dev publishing setup](https://dart.dev/tools/pub/automated-publishing)
 
 ## README GIFs
 

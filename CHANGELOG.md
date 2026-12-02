@@ -1,7 +1,9 @@
 ## Upcoming
 
+## 0.1.1
+
 - ci: validate the pub.dev archive on pull requests and publish from version tags
-- docs: disclose that Claude wrote the package
+- docs: show the animated examples on pub.dev and simplify the AI notice
 
 ## 0.1.0
 

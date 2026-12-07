@@ -1,8 +1,11 @@
 ## Upcoming
 
+## 0.1.2
+
 - feat(example): quickly search Google Fonts and apply them to the animated numbers
 - fix: digits no longer hop a pixel as they settle at the end of a change
 - chore: add `tool/readme_gifs.sh` to render the README GIFs
+- chore: fix release preparation with current pub validation
 - docs: update the release instructions for automated pub.dev publishing
 
 ## 0.1.1

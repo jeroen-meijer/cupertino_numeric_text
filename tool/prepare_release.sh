@@ -69,13 +69,13 @@ if ! flutter analyze --fatal-infos --fatal-warnings >/dev/null; then
   exit 1
 fi
 
+git add "$CHANGELOG_PATH" "$PUBSPEC_PATH" example/pubspec.lock
+git commit -m "chore: prepare release ${VERSION}"
+
 if ! flutter pub publish --dry-run >/dev/null; then
   echo "error: flutter pub publish --dry-run failed; fix issues and retry." >&2
   exit 1
 fi
-
-git add "$CHANGELOG_PATH" "$PUBSPEC_PATH"
-git commit -m "chore: prepare release ${VERSION}"
 
 git push -u origin "$BRANCH"
 

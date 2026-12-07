@@ -159,9 +159,11 @@ CupertinoNumericText.value(
 
 ## Example
 
-[`example/`](example/) has a counter, a price, a stopwatch, a number that changes color, a number between other widgets and a playground for the transition parameters. It runs on iOS, Android and macOS. Run it in release mode to see the animation at full frame rate:
+[`example/`](example/) has a counter, a price, a stopwatch, a number that changes color, a number between other widgets and a playground for the transition parameters. It runs on iOS, Android and macOS.
 
-Use the searchable font selector at the top to try Google Fonts on the animated numbers. Choose **System** to restore the inherited Cupertino font. The labels and controls keep their default fonts. Google Fonts downloads the selected font on first use, so that selection needs an internet connection.
+Use the searchable font selector at the top to try Google Fonts on the animated numbers. Choose `System` to restore the inherited Cupertino font. The labels and controls keep their default fonts. Google Fonts downloads the selected font on first use, so that selection needs an internet connection.
+
+Run the example in release mode to see the animation at full frame rate:
 
 ```bash
 cd example && flutter run --release -d macos

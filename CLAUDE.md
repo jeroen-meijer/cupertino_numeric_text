@@ -75,10 +75,10 @@ Pull requests run GitHub Actions: format, analyze, package and example tests wit
 1. Keep `## Upcoming` as a short draft for the next release.
 2. Run `./tool/prepare_release.sh X.Y.Z`. It opens `chore/release-X.Y.Z` with the `release` label, the changelog section and the `pubspec.yaml` version.
 3. Squash-merge the PR after CI passes.
-4. `Publish Release` publishes to pub.dev with the `PUB_CREDENTIALS` secret, creates the GitHub release and tags the merge commit `X.Y.Z`.
-5. If publishing fails after the merge, rerun the failed jobs of that workflow run.
+4. Tag the squash merge commit `vX.Y.Z` and push the tag. `Publish Release` verifies the version, publishes to pub.dev with OpenID Connect, then creates the GitHub release.
+5. If publishing fails, rerun the workflow.
 
-0.1.0 is already cut in `CHANGELOG.md` and `pubspec.yaml` but not on pub.dev yet. To publish it, open a PR from a branch named `chore/release-0.1.0` with the `release` label (with any last changes, such as README badges) and squash-merge it.
+The package is published on [pub.dev](https://pub.dev/packages/cupertino_numeric_text). Automated publishing is configured for `jeroen-meijer/cupertino_numeric_text` with tag pattern `v{{version}}`. A `release` label alone does not publish: pushing the version tag starts `.github/workflows/publish.yml`. The workflow skips publishing a version that is already on pub.dev and can still create its GitHub release on a retry. Confirm both the pub.dev version and the GitHub release before considering a release complete.
 
 ## README GIFs
 

@@ -2,6 +2,12 @@
 
 - fix: digits no longer hop a pixel as they settle at the end of a change
 - chore: add `tool/readme_gifs.sh` to render the README GIFs
+- docs: update the release instructions for automated pub.dev publishing
+
+## 0.1.1
+
+- ci: validate the pub.dev archive on pull requests and publish from version tags
+- docs: show the animated examples on pub.dev and simplify the AI notice
 
 ## 0.1.0
 

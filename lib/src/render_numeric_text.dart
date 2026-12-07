@@ -426,14 +426,25 @@ class RenderNumericText extends RenderBox {
         _measureInk([glyph.context], glyph.style);
       }
     }
+    final pixels = _verticalPixelScale();
     for (final layer in TextLayer.values) {
       for (final (glyph, origin) in placed) {
-        if (glyph.paints(layer)) _paintGlyph(context.canvas, glyph, origin, layer);
+        if (glyph.paints(layer)) _paintGlyph(context.canvas, glyph, origin, layer, pixels);
       }
     }
   }
 
-  void _paintGlyph(Canvas canvas, _Glyph glyph, Offset origin, TextLayer layer) {
+  /// Device pixels per logical pixel down the screen, or null when the box is rotated or skewed on
+  /// the screen.
+  double? _verticalPixelScale() {
+    final transform = getTransformTo(null);
+    if (transform.entry(0, 1) != 0 || transform.entry(1, 0) != 0) return null;
+    return transform.entry(1, 1).abs();
+  }
+
+  /// Paints [layer] of [glyph], whose place is [origin], with [pixels] device pixels per logical
+  /// pixel down the screen.
+  void _paintGlyph(Canvas canvas, _Glyph glyph, Offset origin, TextLayer layer, double? pixels) {
     final shifted = glyph.shifts.fold(origin, (origin, shift) => origin + shift.offsetAt(_time));
     final ink = glyph.ink;
     final center = ink.center;
@@ -441,6 +452,9 @@ class RenderNumericText extends RenderBox {
     canvas
       ..save()
       ..translate(shifted.dx, shifted.dy);
+    // How far below its place the glyph's origin is drawn, and the scale it is drawn at.
+    var drop = shifted.dy - origin.dy;
+    var scale = 1.0;
     for (final effect in glyph.effects.reversed) {
       final appearance = effect.appearanceAt(_time, ink.height, _transition);
       if (appearance.opacity < _transparent) {
@@ -451,6 +465,8 @@ class RenderNumericText extends RenderBox {
         ..translate(center.dx, center.dy + appearance.dy)
         ..scale(appearance.scale)
         ..translate(-center.dx, -center.dy);
+      drop += (center.dy + appearance.dy - center.dy * appearance.scale) * scale;
+      scale *= appearance.scale;
       final blurs = appearance.sigma * appearance.scale >= _minSigma;
       if (appearance.opacity < _opaque || blurs) {
         canvas.saveLayer(
@@ -463,8 +479,19 @@ class RenderNumericText extends RenderBox {
         );
       }
     }
+    canvas.translate(0, _towardWholePixels(drop, scale, pixels));
     glyph.paint(canvas, layer);
     canvas.restoreToCount(saveCount);
+  }
+
+  /// How far to move a glyph drawn at [scale], whose origin is [drop] logical pixels below its
+  /// place, so that it is a whole number of device pixels from its place, rounding towards it, in
+  /// the glyph's own scaled space. Text is drawn on whole device pixels vertically, so a glyph less
+  /// than a pixel from its place would otherwise hop between two pixel rows while it settles.
+  static double _towardWholePixels(double drop, double scale, double? pixels) {
+    if (pixels == null || pixels == 0 || scale == 0) return 0;
+    final devicePixels = drop * pixels;
+    return (devicePixels.truncateToDouble() - devicePixels) / pixels / scale;
   }
 
   /// Opacities that round to fully transparent and fully opaque in eight bits.

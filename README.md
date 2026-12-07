@@ -169,10 +169,10 @@ Run the example in release mode to see the animation at full frame rate:
 cd example && flutter run --release -d macos
 ```
 
-[counter-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/v0.1.0/doc/counter.gif
-[comparison-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/v0.1.0/doc/ios_and_flutter.gif
-[price-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/v0.1.0/doc/price.gif
-[stopwatch-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/v0.1.0/doc/stopwatch.gif
-[size-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/v0.1.0/doc/size.gif
-[style-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/v0.1.0/doc/style.gif
-[knobs-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/v0.1.0/doc/knobs.gif
+[counter-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/0a95d712f3f3efc72f658caa4edcf1d0da71f83f/doc/counter.gif
+[comparison-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/0a95d712f3f3efc72f658caa4edcf1d0da71f83f/doc/ios_and_flutter.gif
+[price-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/0a95d712f3f3efc72f658caa4edcf1d0da71f83f/doc/price.gif
+[stopwatch-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/0a95d712f3f3efc72f658caa4edcf1d0da71f83f/doc/stopwatch.gif
+[size-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/0a95d712f3f3efc72f658caa4edcf1d0da71f83f/doc/size.gif
+[style-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/0a95d712f3f3efc72f658caa4edcf1d0da71f83f/doc/style.gif
+[knobs-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/0a95d712f3f3efc72f658caa4edcf1d0da71f83f/doc/knobs.gif

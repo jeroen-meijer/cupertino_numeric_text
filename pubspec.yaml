@@ -2,7 +2,7 @@ name: cupertino_numeric_text
 description: >-
   A text widget that animates changes the way iOS animates numeric text, matching SwiftUI's
   numericText content transition frame by frame.
-version: 0.1.0
+version: 0.1.1
 repository: https://github.com/jeroen-meijer/cupertino_numeric_text
 issue_tracker: https://github.com/jeroen-meijer/cupertino_numeric_text/issues
 topics:

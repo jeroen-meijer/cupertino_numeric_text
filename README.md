@@ -2,13 +2,15 @@
 
 [![pub.dev](https://img.shields.io/pub/v/cupertino_numeric_text.svg)](https://pub.dev/packages/cupertino_numeric_text)
 
+> **AI-generated:** This package was fully coded by AI.
+
 A Flutter text widget that animates changes the way iOS animates numeric text (SwiftUI's `.contentTransition(.numericText())`). Characters that change blur, shrink and slide out while their replacements slide in, one after another. Characters that stay slide to their new place.
 
-<img src="doc/counter.gif" width="360" alt="A number counting from 8 to 11 and back, each new digit sliding in">
+![A number counting from 8 to 11 and back, each new digit sliding in][counter-demo]
 
 ## Matches iOS
 
-![iOS on the left, this package on the right](doc/ios_and_flutter.gif)
+![iOS on the left, this package on the right][comparison-demo]
 
 The left half is iOS 26.5, rendered frame by frame from SwiftUI's own renderer. The right half is this package, drawn with the same font.
 
@@ -31,7 +33,7 @@ CupertinoNumericText.value(
 
 Format it however you like. The formatter gets the number:
 
-<img src="doc/price.gif" width="360" alt="A price changing from 12,99 to 1.299,00 euros">
+![A price changing from 12,99 to 1.299,00 euros][price-demo]
 
 ```dart
 CupertinoNumericText.value(
@@ -48,7 +50,7 @@ CupertinoNumericText('12:05', direction: .down)
 
 The text can change on every frame. A change that comes in while the previous one is still running starts from wherever that one is, the way iOS does it.
 
-<img src="doc/stopwatch.gif" width="360" alt="A stopwatch counting tenths of a second, then resetting to zero">
+![A stopwatch counting tenths of a second, then resetting to zero][stopwatch-demo]
 
 For a counter or a timer, use tabular figures so that every digit is equally wide and the text keeps its width (SwiftUI's `.monospacedDigit()`):
 
@@ -61,11 +63,24 @@ CupertinoNumericText.value(
 
 Like `Text`, the widget takes a `textAlign` for when it is wider than its text, and a `semanticsLabel` for screen readers.
 
+## Fonts
+
+`CupertinoNumericText` inherits the surrounding `DefaultTextStyle`, including its font family. It does not choose a font itself. Pass a `TextStyle` to override the inherited style:
+
+```dart
+CupertinoNumericText.value(
+  count,
+  style: const TextStyle(fontFamily: 'MyFont', fontSize: 34),
+)
+```
+
+Declare custom font files in your app's `pubspec.yaml`. When using `google_fonts`, pass its complete style, such as `GoogleFonts.spaceGrotesk(fontSize: 34, fontWeight: FontWeight.bold)`, so the package loads the matching font weight.
+
 ## Changing the size
 
 By default the widget takes the size of a new text at once. The glyphs still move smoothly, but widgets next to it jump. Turn on `animateSize` to ease the widget's own size on the same spring as the glyphs, so its neighbours move out of the way like they do in a SwiftUI `withAnimation`:
 
-<img src="doc/size.gif" width="360" alt="Two item counts in pills: the top pill jumps to its new width, the bottom one eases">
+![Two item counts in pills. The top pill jumps to its new width and the bottom one eases][size-demo]
 
 ```dart
 Row(
@@ -98,7 +113,7 @@ AnimatedDefaultTextStyle(
 
 To match iOS exactly, where a style that changes inside `withAnimation` eases on the same spring as the glyphs that slide, turn on `animateStyle`. Colors then blend in Oklab, like iOS:
 
-<img src="doc/style.gif" width="360" alt="A percentage changing from green +2.41% to red -1.07%, its color blending">
+![A percentage changing from green +2.41% to red -1.07%, its color blending][style-demo]
 
 ```dart
 CupertinoNumericText.value(
@@ -112,7 +127,7 @@ CupertinoNumericText.value(
 
 `NumericTextTransition` holds the same parameters as SwiftUI's numeric text transition. Its defaults are the iOS 26 values.
 
-<img src="doc/knobs.gif" width="360" alt="1234 changing to 5678 with the default transition, reversed, without blur and without delay">
+![1234 changing to 5678 with the default transition, reversed, without blur and without delay][knobs-demo]
 
 | Field | Default | What it does |
 | --- | --- | --- |
@@ -146,6 +161,16 @@ CupertinoNumericText.value(
 
 [`example/`](example/) has a counter, a price, a stopwatch, a number that changes color, a number between other widgets and a playground for the transition parameters. It runs on iOS, Android and macOS. Run it in release mode to see the animation at full frame rate:
 
+Use the searchable font selector at the top to try Google Fonts on the animated numbers. Choose **System** to restore the inherited Cupertino font. The labels and controls keep their default fonts. Google Fonts downloads the selected font on first use, so that selection needs an internet connection.
+
 ```bash
 cd example && flutter run --release -d macos
 ```
+
+[counter-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/v0.1.0/doc/counter.gif
+[comparison-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/v0.1.0/doc/ios_and_flutter.gif
+[price-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/v0.1.0/doc/price.gif
+[stopwatch-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/v0.1.0/doc/stopwatch.gif
+[size-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/v0.1.0/doc/size.gif
+[style-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/v0.1.0/doc/style.gif
+[knobs-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/v0.1.0/doc/knobs.gif

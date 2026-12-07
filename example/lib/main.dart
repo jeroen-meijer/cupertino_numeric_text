@@ -2,20 +2,77 @@ import 'dart:async';
 
 import 'package:cupertino_numeric_text/cupertino_numeric_text.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart' as material;
+import 'package:google_fonts/google_fonts.dart';
 
 void main() => runApp(const ExampleApp());
 
-class const ExampleApp({super.key}) extends StatelessWidget {
+class const ExampleApp({super.key}) extends StatefulWidget {
+  @override
+  State<ExampleApp> createState() => _ExampleAppState();
+}
+
+class _ExampleAppState extends State<ExampleApp> {
+  String _font = 'System';
+  TextStyle _numberStyle = _large;
+  bool _loading = false;
+  String? _error;
+
+  Future<void> _selectFont(String? family) async {
+    if (family == null || family == _font) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final style = family == 'System' ? _large : GoogleFonts.getFont(family, textStyle: _large);
+      await GoogleFonts.pendingFonts();
+      if (!mounted) return;
+      setState(() {
+        _font = family;
+        _numberStyle = style;
+      });
+    } on Exception {
+      if (!mounted) return;
+      setState(() => _error = 'Could not load $family. Check your internet connection and retry.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return const CupertinoApp(
+    return CupertinoApp(
       title: 'Numeric text',
-      home: _Showcase(),
+      localizationsDelegates: const [material.DefaultMaterialLocalizations.delegate],
+      home: _ShowcaseFont(
+        style: _numberStyle,
+        child: _Showcase(
+          font: _font,
+          loading: _loading,
+          error: _error,
+          onFontSelected: _selectFont,
+        ),
+      ),
     );
   }
 }
 
-class const _Showcase() extends StatelessWidget {
+class const _ShowcaseFont({required final TextStyle style, required super.child})
+    extends InheritedWidget {
+  static TextStyle of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_ShowcaseFont>()!.style;
+
+  @override
+  bool updateShouldNotify(_ShowcaseFont oldWidget) => style != oldWidget.style;
+}
+
+class const _Showcase({
+  required final String font,
+  required final bool loading,
+  required final String? error,
+  required final ValueChanged<String?> onFontSelected,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CupertinoPageScaffold(
@@ -23,14 +80,98 @@ class const _Showcase() extends StatelessWidget {
       child: SafeArea(
         child: ListView(
           padding: const .all(16),
-          children: const [
-            _Section(title: 'Counter', child: _Counter()),
-            _Section(title: 'Price', child: _Price()),
-            _Section(title: 'Stopwatch', child: _Stopwatch()),
-            _Section(title: 'Style', child: _Ticker()),
-            _Section(title: 'Size', child: _Basket()),
-            _Section(title: 'Knobs', child: _Knobs()),
+          children: [
+            _FontSelector(font: font, loading: loading, error: error, onSelected: onFontSelected),
+            const _Section(title: 'Counter', child: _Counter()),
+            const _Section(title: 'Price', child: _Price()),
+            const _Section(title: 'Stopwatch', child: _Stopwatch()),
+            const _Section(title: 'Style', child: _Ticker()),
+            const _Section(title: 'Size', child: _Basket()),
+            const _Section(title: 'Knobs', child: _Knobs()),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class const _FontSelector({
+  required final String font,
+  required final bool loading,
+  required final String? error,
+  required final ValueChanged<String?> onSelected,
+}) extends StatelessWidget {
+  static final List<String> _families = ['System', ...GoogleFonts.asMap().keys.toList()..sort()];
+  static final List<String> _searchNames = [for (final family in _families) family.toLowerCase()];
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const .only(bottom: 32),
+      child: material.Theme(
+        data: material.ThemeData(
+          brightness: CupertinoTheme.brightnessOf(context),
+        ),
+        child: material.Material(
+          color: CupertinoColors.transparent,
+          child: Column(
+            crossAxisAlignment: .stretch,
+            spacing: 8,
+            children: [
+              material.Autocomplete<String>(
+                key: ValueKey((font, loading)),
+                initialValue: TextEditingValue(text: font),
+                optionsMaxHeight: 320,
+                optionsBuilder: (value) {
+                  final query = value.text.trim().toLowerCase();
+                  if (query.isEmpty) return _families;
+                  return [
+                    for (var i = 0; i < _families.length; i++)
+                      if (_searchNames[i].contains(query)) _families[i],
+                  ];
+                },
+                fieldViewBuilder: (context, controller, focus, submit) {
+                  void open() {
+                    controller.clear();
+                    focus.requestFocus();
+                  }
+
+                  return material.TextField(
+                    controller: controller,
+                    focusNode: focus,
+                    enabled: !loading,
+                    onTap: () {
+                      if (controller.text == font) controller.clear();
+                    },
+                    onSubmitted: (_) => submit(),
+                    decoration: material.InputDecoration(
+                      labelText: 'Font',
+                      border: const material.OutlineInputBorder(),
+                      suffixIcon: ListenableBuilder(
+                        listenable: focus,
+                        builder: (context, child) => CupertinoButton(
+                          padding: .zero,
+                          onPressed: loading ? null : (focus.hasFocus ? focus.unfocus : open),
+                          child: Icon(
+                            focus.hasFocus
+                                ? CupertinoIcons.chevron_up
+                                : CupertinoIcons.chevron_down,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+                onSelected: (family) {
+                  FocusScope.of(context).unfocus();
+                  onSelected(family);
+                },
+              ),
+              if (loading) const CupertinoActivityIndicator(),
+              if (error != null)
+                Text(error!, style: const TextStyle(color: CupertinoColors.systemRed)),
+            ],
+          ),
         ),
       ),
     );
@@ -74,7 +215,9 @@ class _CounterState extends State<_Counter> {
       children: [
         CupertinoButton(onPressed: () => _add(-1), child: const Icon(CupertinoIcons.minus)),
         Expanded(
-          child: Center(child: CupertinoNumericText.value(_count, style: _large)),
+          child: Center(
+            child: CupertinoNumericText.value(_count, style: _ShowcaseFont.of(context)),
+          ),
         ),
         CupertinoButton(onPressed: () => _add(1), child: const Icon(CupertinoIcons.plus)),
       ],
@@ -107,7 +250,7 @@ class _PriceState extends State<_Price> {
       child: CupertinoNumericText.value(
         _prices[_index],
         format: _format,
-        style: _large.copyWith(fontSize: 44),
+        style: _ShowcaseFont.of(context).copyWith(fontSize: 44),
       ),
     );
   }
@@ -150,7 +293,7 @@ class _StopwatchState extends State<_Stopwatch> {
       onPressed: _toggle,
       child: CupertinoNumericText(
         '$minutes:$seconds.$tenths',
-        style: _large.copyWith(fontFeatures: const [.tabularFigures()]),
+        style: _ShowcaseFont.of(context).copyWith(fontFeatures: const [.tabularFigures()]),
       ),
     );
   }
@@ -173,7 +316,7 @@ class _TickerState extends State<_Ticker> {
 
   @override
   Widget build(BuildContext context) {
-    final style = _large.copyWith(
+    final style = _ShowcaseFont.of(context).copyWith(
       color: _rose ? CupertinoColors.systemGreen : CupertinoColors.systemRed,
     );
     return Column(
@@ -232,7 +375,7 @@ class _BasketState extends State<_Basket> {
             const Icon(CupertinoIcons.bag, size: 40),
             CupertinoNumericText.value(
               _count,
-              style: _large,
+              style: _ShowcaseFont.of(context),
               textAlign: .center,
               transition: NumericTextTransition(animateSize: _ease),
             ),
@@ -280,7 +423,11 @@ class _KnobsState extends State<_Knobs> {
       children: [
         CupertinoButton(
           onPressed: () => setState(() => _value = _value == 1234 ? 5678 : 1234),
-          child: CupertinoNumericText.value(_value, style: _large, transition: _transition),
+          child: CupertinoNumericText.value(
+            _value,
+            style: _ShowcaseFont.of(context),
+            transition: _transition,
+          ),
         ),
         _Slider(
           label: 'Scale',

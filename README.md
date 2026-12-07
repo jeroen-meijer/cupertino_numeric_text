@@ -63,6 +63,19 @@ CupertinoNumericText.value(
 
 Like `Text`, the widget takes a `textAlign` for when it is wider than its text, and a `semanticsLabel` for screen readers.
 
+## Fonts
+
+`CupertinoNumericText` inherits the surrounding `DefaultTextStyle`, including its font family. It does not choose a font itself. Pass a `TextStyle` to override the inherited style:
+
+```dart
+CupertinoNumericText.value(
+  count,
+  style: const TextStyle(fontFamily: 'MyFont', fontSize: 34),
+)
+```
+
+Declare custom font files in your app's `pubspec.yaml`. When using `google_fonts`, pass its complete style, such as `GoogleFonts.spaceGrotesk(fontSize: 34, fontWeight: FontWeight.bold)`, so the package loads the matching font weight.
+
 ## Changing the size
 
 By default the widget takes the size of a new text at once. The glyphs still move smoothly, but widgets next to it jump. Turn on `animateSize` to ease the widget's own size on the same spring as the glyphs, so its neighbours move out of the way like they do in a SwiftUI `withAnimation`:
@@ -146,16 +159,20 @@ CupertinoNumericText.value(
 
 ## Example
 
-[`example/`](example/) has a counter, a price, a stopwatch, a number that changes color, a number between other widgets and a playground for the transition parameters. It runs on iOS, Android and macOS. Run it in release mode to see the animation at full frame rate:
+[`example/`](example/) has a counter, a price, a stopwatch, a number that changes color, a number between other widgets and a playground for the transition parameters. It runs on iOS, Android and macOS.
+
+Use the searchable font selector at the top to try Google Fonts on the animated numbers. Choose `System` to restore the inherited Cupertino font. The labels and controls keep their default fonts. Google Fonts downloads the selected font on first use, so that selection needs an internet connection.
+
+Run the example in release mode to see the animation at full frame rate:
 
 ```bash
 cd example && flutter run --release -d macos
 ```
 
-[counter-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/v0.1.0/doc/counter.gif
-[comparison-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/v0.1.0/doc/ios_and_flutter.gif
-[price-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/v0.1.0/doc/price.gif
-[stopwatch-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/v0.1.0/doc/stopwatch.gif
-[size-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/v0.1.0/doc/size.gif
-[style-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/v0.1.0/doc/style.gif
-[knobs-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/v0.1.0/doc/knobs.gif
+[counter-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/0a95d712f3f3efc72f658caa4edcf1d0da71f83f/doc/counter.gif
+[comparison-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/0a95d712f3f3efc72f658caa4edcf1d0da71f83f/doc/ios_and_flutter.gif
+[price-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/0a95d712f3f3efc72f658caa4edcf1d0da71f83f/doc/price.gif
+[stopwatch-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/0a95d712f3f3efc72f658caa4edcf1d0da71f83f/doc/stopwatch.gif
+[size-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/0a95d712f3f3efc72f658caa4edcf1d0da71f83f/doc/size.gif
+[style-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/0a95d712f3f3efc72f658caa4edcf1d0da71f83f/doc/style.gif
+[knobs-demo]: https://raw.githubusercontent.com/jeroen-meijer/cupertino_numeric_text/0a95d712f3f3efc72f658caa4edcf1d0da71f83f/doc/knobs.gif

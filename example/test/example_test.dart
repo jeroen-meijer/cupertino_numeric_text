@@ -3,6 +3,7 @@ import 'package:cupertino_numeric_text/cupertino_numeric_text.dart';
 import 'package:cupertino_numeric_text/src/render_numeric_text.dart';
 import 'package:cupertino_numeric_text_example/main.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart' as material;
 import 'package:flutter_test/flutter_test.dart';
 
 /// The numeric texts of the showcase, in the order of its sections.
@@ -22,6 +23,31 @@ Future<void> _showAll(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('the font menu builds visible rows and searches Google Fonts', (tester) async {
+    await _showAll(tester);
+    await tester.tap(find.byType(EditableText));
+    await tester.pumpAndSettle();
+
+    check(find.text('System').hitTestable().evaluate()).isNotEmpty();
+    check(find.byType(material.InkWell).evaluate().length).isLessThan(30);
+
+    await tester.enterText(find.byType(EditableText), 'Space Grotesk');
+    await tester.pumpAndSettle();
+
+    check(find.text('Space Grotesk').hitTestable().evaluate()).isNotEmpty();
+    check(find.text('Roboto').hitTestable().evaluate()).isEmpty();
+    await tester.enterText(find.byType(EditableText), 'System');
+    await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    check(find.byType(material.InkWell).evaluate()).isEmpty();
+    await tester.tap(find.byIcon(CupertinoIcons.chevron_down));
+    await tester.pumpAndSettle();
+    check(find.text('System').hitTestable().evaluate()).isNotEmpty();
+    check(tester.takeException()).isNull();
+  });
+
   testWidgets('the counter counts up and down', (tester) async {
     await _showAll(tester);
 
